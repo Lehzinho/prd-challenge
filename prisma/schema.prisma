@@ -1,0 +1,44 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(MEMBER)
+  createdAt    DateTime @default(now())
+  tasks        Task[]   @relation("TaskOwner")
+}
+
+// EXAMPLE RESOURCE — rename or delete when the PRD arrives.
+// Kept as a reference slice: schema -> service -> action -> page -> test.
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+model Task {
+  id        String     @id @default(cuid())
+  title     String
+  notes     String?
+  status    TaskStatus @default(TODO)
+  ownerId   String
+  owner     User       @relation("TaskOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([ownerId, status])
+}
