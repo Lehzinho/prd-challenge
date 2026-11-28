@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { E2E_LOCATION } from "./cleanup";
+import { addDays, localDateOf } from "../src/lib/time";
 
 // Specs 03 + 04. Needs a seeded DB. Books Ana's next free slot at E2E_LOCATION; e2e/cleanup.ts
 // deletes those bookings before and after the run, so the demo data stays as seeded.
@@ -17,9 +18,15 @@ async function logout(page: Page) {
   await expect(page).toHaveURL(/\/login$/);
 }
 
-async function openFirstFreeSlot(page: Page) {
+/** Opens Ana's profile (optionally from a later week) and clicks the first free time. */
+async function openFirstFreeSlot(page: Page, daysAhead = 0) {
   await page.goto("/photographers");
   await page.getByRole("link", { name: /Ana Souza/ }).click();
+  await expect(page).toHaveURL(/\/photographers\/[^/?]+$/); // wait for the profile before reading its URL
+  if (daysAhead > 0) {
+    const from = addDays(localDateOf(new Date()), daysAhead);
+    await page.goto(`${new URL(page.url()).pathname}?length=60&from=${from}`);
+  }
   const slot = page.getByRole("link", { name: /^Book / }).first();
   const label = (await slot.getAttribute("aria-label")) ?? "";
   const profileUrl = page.url();
@@ -38,10 +45,10 @@ async function fillForm(page: Page, card: string) {
 }
 
 /** Carla requests Ana's first free slot with the good card. Returns the booking path and the slot. */
-async function carlaRequestsASession(page: Page) {
+async function carlaRequestsASession(page: Page, daysAhead = 0) {
   await login(page, "carla@demo.test");
   await expect(page).toHaveURL(/\/bookings$/);
-  const slot = await openFirstFreeSlot(page);
+  const slot = await openFirstFreeSlot(page, daysAhead);
   await expect(page.getByText("R$ 75,00").first()).toBeVisible(); // 30% of R$ 250,00 for 1h
   await fillForm(page, "4242 4242 4242 4242");
   await page.getByRole("button", { name: /^Pay R\$\s75,00 deposit and send request$/ }).click();
@@ -117,6 +124,32 @@ test("a declined card creates no booking", async ({ page }) => {
     "Your card was declined. Nothing was charged.",
   );
   await expect(page).toHaveURL(/\/book\?/);
+  await page.goto(profileUrl);
+  await expect(page.getByRole("link", { name: label })).toBeVisible();
+});
+
+// Spec 05 AC6: cancel a confirmed session 48h+ ahead → full refund, slot free again.
+// (The 48-hour boundary itself is unit-tested in refund.test.ts.)
+test("client cancels a confirmed session a week ahead and gets the deposit back", async ({ page }) => {
+  const { bookingPath, label, profileUrl } = await carlaRequestsASession(page, 7);
+  await logout(page);
+  const request = await anaFindsRequest(page, bookingPath);
+  await request.getByRole("button", { name: /^Accept / }).click();
+  await expect(page.locator(`a[href="${bookingPath}"]`)).toHaveCount(0);
+  await logout(page);
+
+  await login(page, "carla@demo.test");
+  await page.goto(bookingPath);
+  await expect(page.getByText("Confirmed", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Cancel booking" }).click();
+  await expect(page.getByText(/You get a full refund of R\$\s75,00\./)).toBeVisible();
+  await page.getByRole("button", { name: "Confirm cancel" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Cancelled by the client." })).toHaveText(
+    /Cancelled by the client\. Deposit of R\$\s75,00 refunded\./,
+  );
+  await page.reload(); // still there after a reload
+  await expect(page.getByText(/Deposit of R\$\s75,00 refunded/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cancel booking" })).toHaveCount(0);
   await page.goto(profileUrl);
   await expect(page.getByRole("link", { name: label })).toBeVisible();
 });

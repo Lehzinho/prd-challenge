@@ -7,8 +7,9 @@ import { addDays, dbToLocalDate, localDateOf, localDateToDb, toInstant } from "@
 import { isFreeSlot, type Interval } from "@/features/availability/slots";
 import { fakePaymentGateway, type PaymentGateway } from "./payment";
 import { priceFor } from "./pricing";
-import type { BookingInput } from "./schema";
+import type { BookingInput, CancelExpectation } from "./schema";
 import { respondTransition, transitionErrorMessage, type RespondAction } from "./transitions";
+import { cancelOutcome, cancelRefusalMessage } from "./refund";
 
 export class NotBookableError extends Error {
   constructor() {
@@ -187,14 +188,21 @@ export async function getBooking(user: CurrentUser, id: string) {
       totalCents: true,
       depositCents: true,
       depositStatus: true,
+      cancelledBy: true,
       client: { select: { name: true } },
       photographer: { select: { name: true } },
     },
   });
   if (!b || !can.viewBooking(user, b)) return null;
+  // Spec 05: what a cancel would do right now, shown before the user confirms (A25). Null = cannot cancel.
+  const preview = can.cancelBooking(user, b) ? cancelOutcome(b, user.role, new Date()) : "not-allowed";
+  const cancelPreview =
+    typeof preview === "string" || (b.status !== "PENDING" && b.status !== "CONFIRMED")
+      ? null
+      : { expectedStatus: b.status, expectedDeposit: preview.depositStatus };
   // Spec 04: the photographer may answer a PENDING request; accept only before the start (Q-EXP).
   const canRespond = b.status === "PENDING" && can.respondToBooking(user, b);
-  return { ...b, canRespond, canAccept: canRespond && b.startsAt > new Date() };
+  return { ...b, canRespond, canAccept: canRespond && b.startsAt > new Date(), cancelPreview };
 }
 
 // ---- Spec 04: photographer answers a request ----
@@ -244,4 +252,37 @@ export async function respondToBooking(user: CurrentUser, id: string, action: Re
   });
   if (count === 0) throw new BookingConflictError(transitionErrorMessage["not-pending"]);
   return next;
+}
+
+// ---- Spec 05: cancel ----
+
+export const CANCEL_CHANGED = "This booking changed since you opened it. Please review it again before cancelling.";
+export const CANCEL_OUTCOME_CHANGED =
+  "The refund outcome changed since you opened this page (the 48-hour limit passed). Please review it again.";
+
+/**
+ * Client or photographer cancels (BR7 in refund.ts). The caller passes what the user saw in the
+ * preview (status and refund outcome). If the booking's status or the refund outcome is no longer
+ * what was shown, nothing is written (BR8, A25, P1): a stale tab can never forfeit a deposit the
+ * screen promised to refund. The write is conditional on the expected status (and "not started"
+ * for a confirmed session).
+ */
+export async function cancelBooking(user: CurrentUser, id: string, expected: CancelExpectation, now = new Date()) {
+  const b = await db.booking.findUnique({
+    where: { id },
+    select: { clientId: true, photographerId: true, status: true, startsAt: true },
+  });
+  if (!b || !can.cancelBooking(user, b)) throw new ForbiddenError();
+  if (b.status !== expected.expectedStatus) throw new BookingConflictError(CANCEL_CHANGED);
+
+  const outcome = cancelOutcome(b, user.role, now);
+  if (typeof outcome === "string") throw new BookingConflictError(cancelRefusalMessage[outcome]);
+  if (outcome.depositStatus !== expected.expectedDeposit) throw new BookingConflictError(CANCEL_OUTCOME_CHANGED);
+
+  const { count } = await db.booking.updateMany({
+    where: { id, status: expected.expectedStatus, ...(expected.expectedStatus === "CONFIRMED" ? { startsAt: { gt: now } } : {}) },
+    data: { ...outcome, cancelledBy: user.role },
+  });
+  if (count === 0) throw new BookingConflictError(CANCEL_CHANGED);
+  return outcome;
 }

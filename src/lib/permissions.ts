@@ -12,6 +12,9 @@ export const can = {
   createBooking: (a: Actor) => a.role === "CLIENT",
   // Accept / decline: the photographer who received the request (TRD §3, spec 04).
   respondToBooking: (a: Actor, b: { photographerId: string }) => a.role === "PHOTOGRAPHER" && b.photographerId === a.id,
+  // Cancel: the booking's own client or photographer (TRD §3). Which statuses/times is BR7 (refund.ts).
+  cancelBooking: (a: Actor, b: { clientId: string; photographerId: string }) =>
+    (a.role === "CLIENT" && b.clientId === a.id) || (a.role === "PHOTOGRAPHER" && b.photographerId === a.id),
   // View in app: the booking's client or its photographer (TRD §3).
   viewBooking: (a: Actor, b: { clientId: string; photographerId: string }) =>
     (a.role === "CLIENT" && b.clientId === a.id) || (a.role === "PHOTOGRAPHER" && b.photographerId === a.id),

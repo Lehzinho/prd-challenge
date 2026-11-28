@@ -90,7 +90,7 @@ Test files are planned names; each spec confirms them.
 | `/photographers` | List, city filter | public |
 | `/photographers/[id]` | Profile, free slots, reviews | public |
 | `/photographers/[id]/book` | Location, note, phone, fake card, confirmation | CLIENT |
-| `/bookings` | My bookings: cancel, share link, review | CLIENT |
+| `/bookings` | My bookings (list); cancel, share link and review are on `/bookings/[id]` | CLIENT |
 | `/dashboard` | Requests, upcoming, month calendar, history | PHOTOGRAPHER |
 | `/dashboard/profile`, `/dashboard/availability` | Profile; weekly hours and blocked dates | PHOTOGRAPHER |
 | `/booking/[token]` | Share page, `noindex`, read only | public with token |

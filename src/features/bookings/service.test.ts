@@ -18,6 +18,7 @@ const {
   PaymentDeclinedError,
   respondToBooking,
   BookingConflictError,
+  cancelBooking,
 } = await import("./service");
 const { ForbiddenError } = await import("@/lib/permissions");
 
@@ -156,5 +157,94 @@ describe("respondToBooking (spec 04)", () => {
     db.booking.findUnique.mockResolvedValue(pendingRow);
     db.booking.updateMany.mockResolvedValue({ count: 0 });
     await expect(respondToBooking(anaUser, "b1", "accept", now)).rejects.toThrow("already answered or cancelled");
+  });
+});
+
+describe("cancelBooking (spec 05)", () => {
+  const anaUser = { id: "ana", email: "ana@demo.test", name: "Ana", role: "PHOTOGRAPHER" as const };
+  const H = 3_600_000;
+  const row = (status: string, hoursAhead: number) => ({
+    clientId: "carla",
+    photographerId: "ana",
+    status,
+    startsAt: new Date(now.getTime() + hoursAhead * H),
+  });
+  const saw = (expectedStatus: "PENDING" | "CONFIRMED", expectedDeposit: "REFUNDED" | "FORFEITED") => ({
+    expectedStatus,
+    expectedDeposit,
+  });
+
+  it("client cancels a confirmed session 48h+ ahead: refunded, cancelledBy CLIENT, WHERE = expected status + not started", async () => {
+    db.booking.findUnique.mockResolvedValue(row("CONFIRMED", 72));
+    db.booking.updateMany.mockResolvedValue({ count: 1 });
+    await expect(cancelBooking(carla, "b1", saw("CONFIRMED", "REFUNDED"), now)).resolves.toEqual({
+      status: "CANCELLED",
+      depositStatus: "REFUNDED",
+    });
+    expect(db.booking.updateMany).toHaveBeenCalledWith({
+      where: { id: "b1", status: "CONFIRMED", startsAt: { gt: now } },
+      data: { status: "CANCELLED", depositStatus: "REFUNDED", cancelledBy: "CLIENT" },
+    });
+  });
+
+  it("client cancels a confirmed session inside 48h after being warned: deposit forfeited", async () => {
+    db.booking.findUnique.mockResolvedValue(row("CONFIRMED", 47));
+    db.booking.updateMany.mockResolvedValue({ count: 1 });
+    await expect(cancelBooking(carla, "b1", saw("CONFIRMED", "FORFEITED"), now)).resolves.toEqual({
+      status: "CANCELLED",
+      depositStatus: "FORFEITED",
+    });
+  });
+
+  it("a pending request can be cancelled even after its start: no startsAt filter in the WHERE (P3, Q-EXP)", async () => {
+    db.booking.findUnique.mockResolvedValue(row("PENDING", -2));
+    db.booking.updateMany.mockResolvedValue({ count: 1 });
+    await cancelBooking(carla, "b1", saw("PENDING", "REFUNDED"), now);
+    expect(db.booking.updateMany.mock.calls[0][0].where).toEqual({ id: "b1", status: "PENDING" });
+  });
+
+  it("STALE TAB: user saw PENDING (full refund), photographer accepted meanwhile, now <48h: refused, nothing written", async () => {
+    db.booking.findUnique.mockResolvedValue(row("CONFIRMED", 30));
+    await expect(cancelBooking(carla, "b1", saw("PENDING", "REFUNDED"), now)).rejects.toThrow("changed since you opened it");
+    expect(db.booking.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("BOUNDARY CROSSED: user was shown a refund, but the 48h line passed before submit: refused, nothing written", async () => {
+    db.booking.findUnique.mockResolvedValue(row("CONFIRMED", 47.99));
+    await expect(cancelBooking(carla, "b1", saw("CONFIRMED", "REFUNDED"), now)).rejects.toThrow("refund outcome changed");
+    expect(db.booking.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("photographer cancels inside 48h: client refunded, cancelledBy PHOTOGRAPHER", async () => {
+    db.booking.findUnique.mockResolvedValue(row("CONFIRMED", 2));
+    db.booking.updateMany.mockResolvedValue({ count: 1 });
+    await cancelBooking(anaUser, "b1", saw("CONFIRMED", "REFUNDED"), now);
+    expect(db.booking.updateMany.mock.calls[0][0].data).toEqual({
+      status: "CANCELLED",
+      depositStatus: "REFUNDED",
+      cancelledBy: "PHOTOGRAPHER",
+    });
+  });
+
+  it("strangers cannot cancel; nothing is written", async () => {
+    db.booking.findUnique.mockResolvedValue(row("CONFIRMED", 72));
+    const s = saw("CONFIRMED", "REFUNDED");
+    await expect(cancelBooking({ ...carla, id: "diego" }, "b1", s, now)).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(cancelBooking({ ...anaUser, id: "bruno" }, "b1", s, now)).rejects.toBeInstanceOf(ForbiddenError);
+    expect(db.booking.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("a started confirmed session or an already cancelled booking is refused without writing", async () => {
+    db.booking.findUnique.mockResolvedValue(row("CONFIRMED", -1));
+    await expect(cancelBooking(carla, "b1", saw("CONFIRMED", "FORFEITED"), now)).rejects.toThrow("already started");
+    db.booking.findUnique.mockResolvedValue(row("CANCELLED", 72));
+    await expect(cancelBooking(carla, "b1", saw("CONFIRMED", "REFUNDED"), now)).rejects.toBeInstanceOf(BookingConflictError);
+    expect(db.booking.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("row changed between read and write (count 0): refused (BR8)", async () => {
+    db.booking.findUnique.mockResolvedValue(row("PENDING", 72));
+    db.booking.updateMany.mockResolvedValue({ count: 0 });
+    await expect(cancelBooking(carla, "b1", saw("PENDING", "REFUNDED"), now)).rejects.toThrow("changed since you opened it");
   });
 });

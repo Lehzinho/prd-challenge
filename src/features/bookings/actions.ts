@@ -3,12 +3,14 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireClient, requirePhotographer } from "@/lib/dal";
+import { getCurrentUser, requireClient, requirePhotographer } from "@/lib/dal";
 import type { FormState } from "@/lib/form-state";
 import { ForbiddenError } from "@/lib/permissions";
-import { bookingSchema } from "./schema";
+import { bookingSchema, cancelSchema } from "./schema";
 import {
   BookingConflictError,
+  CANCEL_CHANGED,
+  cancelBooking,
   createBooking,
   NotBookableError,
   PaymentDeclinedError,
@@ -68,4 +70,36 @@ export async function respondAction(_: FormState, formData: FormData): Promise<F
   revalidatePath(`/bookings/${id}`);
   revalidatePath("/photographers", "layout"); // a decline frees the slot
   return { ok: true, message: action === "accept" ? "Request accepted." : "Request declined. The client gets a full refund." };
+}
+
+// ---- Spec 05 ----
+
+export async function cancelAction(_: FormState, formData: FormData): Promise<FormState> {
+  const user = await getCurrentUser();
+  const parsed = cancelSchema.safeParse({
+    id: formData.get("id"),
+    expectedStatus: formData.get("expectedStatus"),
+    expectedDeposit: formData.get("expectedDeposit"),
+  });
+  if (!parsed.success) return { message: CANCEL_CHANGED };
+  const { id, ...expected } = parsed.data;
+  let outcome;
+  try {
+    outcome = await cancelBooking(user, id, expected);
+  } catch (e) {
+    if (e instanceof BookingConflictError) {
+      revalidatePath(`/bookings/${id}`); // re-render with the current status and refund outcome
+      return { message: e.message };
+    }
+    if (e instanceof ForbiddenError) return { message: "Booking not found." };
+    throw e;
+  }
+  revalidatePath(`/bookings/${id}`);
+  revalidatePath("/bookings");
+  revalidatePath("/dashboard");
+  revalidatePath("/photographers", "layout"); // the slot is free again
+  return {
+    ok: true,
+    message: outcome.depositStatus === "REFUNDED" ? "Booking cancelled. The deposit is refunded." : "Booking cancelled. The deposit is not refunded.",
+  };
 }

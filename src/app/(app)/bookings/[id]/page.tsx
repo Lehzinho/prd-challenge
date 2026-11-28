@@ -7,6 +7,7 @@ import { formatBRL } from "@/lib/money";
 import { formatDate, formatTime, localDateOf } from "@/lib/time";
 import { Card } from "@/components/ui/card";
 import { RespondButtons } from "@/components/respond-buttons";
+import { CancelButton } from "@/components/cancel-button";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string }> };
 
@@ -29,6 +30,15 @@ export default async function BookingPage({ params, searchParams }: Props) {
           </p>
         </Card>
       ) : null}
+      {b.status === "CANCELLED" ? (
+        <Card>
+          {/* Persistent and announced: the cancel card (and its message) is gone after revalidation. */}
+          <p role="status" className="font-semibold">
+            {b.cancelledBy ? `Cancelled by the ${b.cancelledBy === "PHOTOGRAPHER" ? "photographer" : "client"}.` : "Cancelled."} Deposit of{" "}
+            {formatBRL(b.depositCents)} {b.depositStatus === "FORFEITED" ? "not refunded" : "refunded"}.
+          </p>
+        </Card>
+      ) : null}
       {/* Name the other party: the client sees the photographer, the photographer sees the client. */}
       <h1 className="text-2xl font-semibold">
         Booking with {user.role === "PHOTOGRAPHER" ? b.client.name : b.photographer.name}
@@ -36,7 +46,10 @@ export default async function BookingPage({ params, searchParams }: Props) {
       <Card>
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
           <dt className="text-muted">Status</dt>
-          <dd><strong>{statusLabel[b.status]}</strong></dd>
+          <dd>
+            <strong>{statusLabel[b.status]}</strong>
+            {b.status === "CANCELLED" && b.cancelledBy ? ` by the ${b.cancelledBy === "CLIENT" ? "client" : "photographer"}` : ""}
+          </dd>
           <dt className="text-muted">When</dt>
           <dd>{formatDate(localDateOf(b.startsAt))}, {formatTime(b.startsAt)}–{formatTime(b.endsAt)} (São Paulo time)</dd>
           <dt className="text-muted">Client</dt>
@@ -55,6 +68,18 @@ export default async function BookingPage({ params, searchParams }: Props) {
         <Card>
           <h2 className="mb-2 font-semibold">Answer this request</h2>
           <RespondButtons id={b.id} canAccept={b.canAccept} label={`${b.client.name}`} />
+        </Card>
+      ) : null}
+      {b.cancelPreview ? (
+        <Card>
+          <h2 className="mb-2 font-semibold">Cancel</h2>
+          <CancelButton
+            id={b.id}
+            expectedStatus={b.cancelPreview.expectedStatus}
+            expectedDeposit={b.cancelPreview.expectedDeposit}
+            viewer={user.role}
+            depositLabel={formatBRL(b.depositCents)}
+          />
         </Card>
       ) : null}
       <Link href={user.role === "CLIENT" ? "/bookings" : "/dashboard"} className="underline">Back</Link>

@@ -1,6 +1,6 @@
 # Booking request with simulated deposit
 
-Stage: 1 · Status: In Review (check, test:db, build, E2E pass; review findings fixed) · Depends on: 02
+Stage: 1 · Status: Done (commit 6cc6f02) · Depends on: 02
 Source: PRD §4, §6 (deposit); TRD §3, §4 (Booking), §7, §9, BR1, BR2, BR3, BR5, BR6, BR11; ASSUMPTIONS DEV-1, C3, C5, B5, L7, L9, L10, P4, P5, P6, P7, P8, P9, A19–A21
 
 ## Main rules

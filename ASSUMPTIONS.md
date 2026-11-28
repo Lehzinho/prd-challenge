@@ -80,6 +80,7 @@ Where the PRD was silent, unclear or contradicted itself, a call was made instea
 | A22 | Client's `/bookings` sections (spec 03) | "Upcoming" = `PENDING`/`CONFIRMED` and not yet ended, soonest first. Everything else (declined, cancelled, ended, and a pending request whose time has passed) is under "Past and cancelled", newest first. | Mirrors D1/D3 on the client side | A stale pending request is less visible |
 | A23 | Phone format (spec 03) | Spaces, dashes and parentheses are ignored; then `+`, country code and 8–15 digits in total (E.164). | C3; people type `+55 (11) 98765-4321` | Rare valid numbers outside the range are rejected |
 | A24 | Declining a request (spec 04) | One confirm step ("Decline this request? The client gets a full refund."), no reason asked (L5). Accept has no confirm step. | Decline is final and refunds money; accept is the normal path | One extra click |
+| A25 | Cancelling (spec 05) | The cancel button first shows whether the deposit will be refunded and the amount (to the photographer: "The client gets a full refund"), then asks to confirm. That preview is binding: if the status or the refund outcome changed before confirming, nothing happens and the user reviews again. A photographer answers a pending request with decline, not cancel. | Money outcome must be clear before acting (P1) | One extra click |
 
 The permission matrix is in `docs/TRD.md` §3.
 

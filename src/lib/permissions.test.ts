@@ -40,6 +40,14 @@ describe("role areas (spec 01)", () => {
     expect(can.respondToBooking({ id: "p1", role: "CLIENT" }, { photographerId: "p1" })).toBe(false);
   });
 
+  it("only the booking's own client or photographer can cancel it (spec 05)", () => {
+    const b = { clientId: "c1", photographerId: "p1" };
+    expect(can.cancelBooking(client, b)).toBe(true);
+    expect(can.cancelBooking(photographer, b)).toBe(true);
+    expect(can.cancelBooking({ id: "c2", role: "CLIENT" }, b)).toBe(false);
+    expect(can.cancelBooking({ id: "p1", role: "CLIENT" }, b)).toBe(false);
+  });
+
   it("each role lands on its own home, which is also where a wrong-role visit goes", () => {
     expect(roleHome("CLIENT")).toBe("/bookings");
     expect(roleHome("PHOTOGRAPHER")).toBe("/dashboard");

@@ -34,3 +34,11 @@ export const bookingSchema = z.object({
 });
 
 export type BookingInput = z.infer<typeof bookingSchema>;
+
+// Spec 05: what the user saw in the cancel preview (A25). The server refuses if either changed (BR8).
+export const cancelSchema = z.object({
+  id: z.string().min(1),
+  expectedStatus: z.enum(["PENDING", "CONFIRMED"]),
+  expectedDeposit: z.enum(["REFUNDED", "FORFEITED"]),
+});
+export type CancelExpectation = Omit<z.infer<typeof cancelSchema>, "id">;

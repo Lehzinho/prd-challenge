@@ -1,6 +1,6 @@
 # Photographer accepts or declines a request
 
-Stage: 2 · Status: In Review (check, test:db, build, E2E pass; review findings fixed) · Depends on: 03
+Stage: 2 · Status: Done (commit 6cc6f02) · Depends on: 03
 Source: PRD §5 ("review and accept or decline each booking request"), §6 (decline → full refund); TRD §3, §4 (transitions), BR7, BR8; ASSUMPTIONS DEV-1, C6, L6, L10, Q-EXP, A24
 
 ## Behavior
