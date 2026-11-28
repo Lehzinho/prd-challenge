@@ -83,6 +83,7 @@ Where the PRD was silent, unclear or contradicted itself, a call was made instea
 | A25 | Cancelling (spec 05) | The cancel button first shows whether the deposit will be refunded and the amount (to the photographer: "The client gets a full refund"), then asks to confirm. That preview is binding: if the status or the refund outcome changed before confirming, nothing happens and the user reviews again. A photographer answers a pending request with decline, not cancel. | Money outcome must be clear before acting (P1) | One extra click |
 | A26 | Calendar layout (spec 06) | Month grid, Sunday first, one month per page with previous/next. Shows pending and confirmed sessions; pending labelled "Pending". History shows the latest 100. An invalid `?month=` (not `YYYY-MM`, or year 9000+, which breaks date maths) silently shows the current month. | D2; simplest readable calendar | Week view or more history may be expected |
 | A27 | "Completed" (spec 06) | A confirmed session whose end has passed is shown as Completed to both sides; the stored status stays `CONFIRMED` (L3). | No scheduler needed | A no-show still shows as Completed (L4) |
+| A28 | Share page details (spec 07) | Besides A4's list, the client's name is not shown either (a venue or planner does not need it). No revoke or expiry (A3). Pages are `noindex` and send no referrer. | Least exposure for a link that gets forwarded | Recipient cannot tell whose booking it is from the page alone |
 
 The permission matrix is in `docs/TRD.md` §3.
 

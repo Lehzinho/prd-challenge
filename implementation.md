@@ -36,10 +36,10 @@ Build order approved in `ASSUMPTIONS.md` (BUILD). Numbers = build order = scope-
 ### Stage 2 — Running the schedule
 - [x] 4. `docs/specs/stage-2/04-accept-decline.md` — Status: Done (commit 6cc6f02)
 - [x] 5. `docs/specs/stage-2/05-cancel-and-refund.md` — Status: Done (commit 48b4e2c)
-- [ ] 6. `docs/specs/stage-2/06-dashboard-and-history.md` — Status: In Review
+- [x] 6. `docs/specs/stage-2/06-dashboard-and-history.md` — Status: Done (commit 886949e)
 
 ### Stage 3 — Sharing and notifications
-- [ ] 7. `docs/specs/stage-3/07-share-page.md` — Status: not written
+- [ ] 7. `docs/specs/stage-3/07-share-page.md` — Status: In Review
   - Note (user): add the share route to the public list in `src/proxy.ts` and test it logged out.
 - [ ] 8. `docs/specs/stage-3/08-outbox-and-reminders.md` — Status: not written (email + SMS rows, reminder script)
 
@@ -59,5 +59,6 @@ Build order approved in `ASSUMPTIONS.md` (BUILD). Numbers = build order = scope-
 <!-- Anything the implementation changed vs. the specs/TRD. Also update the doc itself. -->
 | Spec | What changed | Why |
 |---|---|---|
+| 07 | Share page lives at `src/app/booking/[token]` (outside the `(public)` group), rendering its own `<main>` under the root layout | The group's `loading.tsx` starts streaming before `notFound()`, so an unknown token answered 200. Outside the group it is a real 404. Known limitation left as is: `/photographers/<unknown>` and `/bookings/<not yours>` show the not-found page with status 200 (soft 404), same cause; the user sees the right page |
 | 03/04 | E2E suite cleans up after itself (`e2e/cleanup.ts` as Playwright global setup + teardown: bookings at `E2E test location`, users `e2e-*`/`photog-*@demo.test`) | Runs were leaving pending bookings and test users in the dev DB (found by the developer's manual test) |
 | 01 | Logged-in user on `/login` or `/signup` is sent home by the page (DB check via `getOptionalUser`), not by `proxy.ts` | Proxy only sees the cookie; a cookie for a deleted user (e.g. after `db:reset`) caused a `/login` ↔ `/` redirect loop |

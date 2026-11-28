@@ -1,6 +1,6 @@
 # Photographer dashboard: upcoming, calendar, history
 
-Stage: 2 · Status: In Review (check, test:db, build, E2E pass; review findings fixed) · Depends on: 05
+Stage: 2 · Status: Done (commit 886949e) · Depends on: 05
 Source: PRD §5 (list sorted by date with client name, date, time, location, notes; calendar view; history), §6 (both sides see the current status); TRD §4 (COMPLETED derived), §6; ASSUMPTIONS C6, D1, D2, D3, L3, R2, A26, A27
 
 ## Behavior (`/dashboard`, photographer)

@@ -8,6 +8,7 @@ import { formatDate, formatTime, localDateOf } from "@/lib/time";
 import { Card } from "@/components/ui/card";
 import { RespondButtons } from "@/components/respond-buttons";
 import { CancelButton } from "@/components/cancel-button";
+import { CopyLink } from "@/components/copy-link";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string }> };
 
@@ -70,6 +71,16 @@ export default async function BookingPage({ params, searchParams }: Props) {
           <RespondButtons id={b.id} canAccept={b.canAccept} label={`${b.client.name}`} />
         </Card>
       ) : null}
+      <Card>
+        <h2 className="mb-1 font-semibold">Share link</h2>
+        <p className="mb-2 text-sm text-muted">
+          Anyone with this link can see the photographer, date, time
+          {b.status === "CANCELLED" || b.status === "DECLINED" ? " and status (not the address, since it was " + (b.status === "DECLINED" ? "declined" : "cancelled") + ")" : ", address and status"},
+          without logging in.
+          Names, phone numbers, notes and prices are not shown.
+        </p>
+        <CopyLink path={`/booking/${b.shareToken}`} />
+      </Card>
       {b.cancelPreview ? (
         <Card>
           <h2 className="mb-2 font-semibold">Cancel</h2>

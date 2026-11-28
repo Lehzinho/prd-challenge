@@ -22,6 +22,10 @@ export function BookingForm({ photographerId, startsAt, lengthMinutes, depositLa
       <Field label="Your phone" name="clientPhone" type="tel" autoComplete="tel" placeholder="+55 11 98765-4321"
         defaultValue={v?.clientPhone} errors={e?.clientPhone} />
       <p className="text-xs text-muted">Shared with the photographer and used for a reminder by text message.</p>
+      <p className="text-xs text-muted">
+        Your booking gets a private link you can send to family, a venue or a planner. Anyone with it sees the
+        photographer, date, time, address and status; not your phone or this note.
+      </p>
 
       <fieldset className="space-y-3 rounded-md border border-border p-4">
         <legend className="px-1 text-sm font-medium">Deposit payment (simulated)</legend>

@@ -6,7 +6,8 @@ import { decrypt, SESSION_COOKIE } from "@/lib/session-token";
 // Logged-in users on /login or /signup are sent home by those pages (they check the DB),
 // so a stale cookie for a deleted user cannot cause a redirect loop.
 const PUBLIC_ROUTES = ["/", "/login", "/signup", "/photographers"];
-const PUBLIC_PREFIXES = ["/photographers/"];
+// "/booking/" (share page, spec 07) is public; "/bookings" (the client's own list) is not: different path.
+const PUBLIC_PREFIXES = ["/photographers/", "/booking/"];
 
 export default async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;

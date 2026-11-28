@@ -191,6 +191,7 @@ export async function getBooking(user: CurrentUser, id: string) {
       depositCents: true,
       depositStatus: true,
       cancelledBy: true,
+      shareToken: true, // only to this booking's client and photographer (spec 07, A5)
       client: { select: { name: true } },
       photographer: { select: { name: true } },
     },
