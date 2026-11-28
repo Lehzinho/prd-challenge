@@ -2,6 +2,8 @@
 
 > Clients book an independent photographer for a session; photographers accept or decline requests and run their schedule from one dashboard. Built for the LowCode dev challenge from `docs/PRD.md`.
 
+**Video walkthrough:** https://youtu.be/neNMCAIAZfA
+
 ## Quick start (one command)
 
 **Prerequisites:** Docker with Docker Compose, and ports **3010** (app) and **5440** (Postgres) free on your machine.
@@ -249,4 +251,4 @@ I started from my own starter template, prepared before I received the PRD (comm
 - [x] Demo logins work; main flow works
 - [x] `npm run check`, `npm run test:db` and E2E pass
 - [x] No secrets committed (`.env` is git-ignored)
-- [ ] Final AI session export in `ai-sessions/` and the video link
+- [x] Final AI session export in `ai-sessions/` and the video link
