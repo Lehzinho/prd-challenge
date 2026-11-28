@@ -9,6 +9,8 @@ const db = {
   $transaction: vi.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
 };
 vi.mock("@/lib/db", () => ({ db }));
+const notifyBookingEvent = vi.fn(async () => {});
+vi.mock("@/features/notifications/service", () => ({ notifyBookingEvent }));
 
 const {
   createBooking,
@@ -264,5 +266,28 @@ describe("getDashboard (spec 06): own bookings only, no phone", () => {
   it("a client cannot open it", async () => {
     await expect(getDashboard(carla, "2026-12", now)).rejects.toBeInstanceOf(ForbiddenError);
     expect(db.booking.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("notifications are sent after each booking change (spec 08, BR12)", () => {
+  it("create → REQUESTED, accept → ACCEPTED, decline → DECLINED, cancel → CANCELLED; none on a refusal", async () => {
+    await createBooking(carla, input, okGateway, now);
+    expect(notifyBookingEvent).toHaveBeenLastCalledWith("b1", "REQUESTED");
+
+    const anaUser = { id: "ana", email: "ana@demo.test", name: "Ana", role: "PHOTOGRAPHER" as const };
+    const pendingRow = { photographerId: "ana", clientId: "carla", status: "PENDING", startsAt: toInstant(MON, 10 * 60) };
+    db.booking.findUnique.mockResolvedValue(pendingRow);
+    db.booking.updateMany.mockResolvedValue({ count: 1 });
+    await respondToBooking(anaUser, "b2", "accept", now);
+    expect(notifyBookingEvent).toHaveBeenLastCalledWith("b2", "ACCEPTED");
+    await respondToBooking(anaUser, "b3", "decline", now);
+    expect(notifyBookingEvent).toHaveBeenLastCalledWith("b3", "DECLINED");
+    await cancelBooking(carla, "b4", { expectedStatus: "PENDING", expectedDeposit: "REFUNDED" }, now);
+    expect(notifyBookingEvent).toHaveBeenLastCalledWith("b4", "CANCELLED");
+
+    notifyBookingEvent.mockClear();
+    db.booking.updateMany.mockResolvedValue({ count: 0 });
+    await expect(respondToBooking(anaUser, "b5", "accept", now)).rejects.toBeInstanceOf(BookingConflictError);
+    expect(notifyBookingEvent).not.toHaveBeenCalled();
   });
 });

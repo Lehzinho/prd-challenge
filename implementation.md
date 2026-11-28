@@ -39,9 +39,9 @@ Build order approved in `ASSUMPTIONS.md` (BUILD). Numbers = build order = scope-
 - [x] 6. `docs/specs/stage-2/06-dashboard-and-history.md` — Status: Done (commit 886949e)
 
 ### Stage 3 — Sharing and notifications
-- [ ] 7. `docs/specs/stage-3/07-share-page.md` — Status: In Review
+- [x] 7. `docs/specs/stage-3/07-share-page.md` — Status: Done (commit 0d7f882)
   - Note (user): add the share route to the public list in `src/proxy.ts` and test it logged out.
-- [ ] 8. `docs/specs/stage-3/08-outbox-and-reminders.md` — Status: not written (email + SMS rows, reminder script)
+- [ ] 8. `docs/specs/stage-3/08-outbox-and-reminders.md` — Status: In Review (email + SMS rows, reminder script)
 
 ### Stage 4 — Extras (only if time is left)
 - [ ] 9. `docs/specs/stage-4/09-reviews.md` — Status: not written

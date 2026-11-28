@@ -1,6 +1,6 @@
 # Shareable booking link
 
-Stage: 3 · Status: In Review (check, test:db, build, E2E pass; review findings fixed) · Depends on: 06
+Stage: 3 · Status: Done (commit 0d7f882) · Depends on: 06
 Source: PRD §7 (shareable link, no login); TRD §6 (`/booking/[token]`), §8 (token ≥128 bits), BR10; ASSUMPTIONS DEV-2, DEV-3, C2, A3, A4, A5, AUTH-PUB, A28
 
 ## Behavior

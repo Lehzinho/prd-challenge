@@ -11,6 +11,7 @@ import type { BookingInput, CancelExpectation } from "./schema";
 import { respondTransition, transitionErrorMessage, type RespondAction } from "./transitions";
 import { cancelOutcome, cancelRefusalMessage } from "./refund";
 import { calendarDays, displayStatus, partitionDashboard } from "./dashboard";
+import { notifyBookingEvent } from "@/features/notifications/service";
 
 export class NotBookableError extends Error {
   constructor() {
@@ -114,8 +115,9 @@ export async function createBooking(
   if (!can.createBooking(user)) throw new ForbiddenError();
   const slot = await loadBookableSlot(input.photographerId, input.startsAt, input.lengthMinutes, now);
 
+  let created: { id: string };
   try {
-    return await db.$transaction(async (tx) => {
+    created = await db.$transaction(async (tx) => {
       // One booking transaction per photographer at a time. Without it, two concurrent requests
       // deadlock: B's insert waits on A's row (exclusion check) while A's paymentRef update re-checks
       // against B's row. With the lock, B waits, then hits a clean "Booking_no_overlap" (SlotTakenError).
@@ -148,6 +150,8 @@ export async function createBooking(
     if (isOverlapViolation(e)) throw new SlotTakenError();
     throw e;
   }
+  await notifyBookingEvent(created.id, "REQUESTED"); // after commit; never throws (N2)
+  return created;
 }
 
 const listFields = {
@@ -236,6 +240,7 @@ export async function respondToBooking(user: CurrentUser, id: string, action: Re
     data: next,
   });
   if (count === 0) throw new BookingConflictError(transitionErrorMessage["not-pending"]);
+  await notifyBookingEvent(id, action === "accept" ? "ACCEPTED" : "DECLINED"); // never throws (N2)
   return next;
 }
 
@@ -269,6 +274,7 @@ export async function cancelBooking(user: CurrentUser, id: string, expected: Can
     data: { ...outcome, cancelledBy: user.role },
   });
   if (count === 0) throw new BookingConflictError(CANCEL_CHANGED);
+  await notifyBookingEvent(id, "CANCELLED"); // never throws (N2)
   return outcome;
 }
 

@@ -7,10 +7,12 @@ const navByRole: Record<Role, { href: string; label: string }[]> = {
     { href: "/dashboard", label: "Dashboard" },
     { href: "/dashboard/profile", label: "Profile" },
     { href: "/dashboard/availability", label: "Availability" },
+    { href: "/outbox", label: "Outbox" },
   ],
   CLIENT: [
     { href: "/photographers", label: "Photographers" },
     { href: "/bookings", label: "My bookings" },
+    { href: "/outbox", label: "Outbox" },
   ],
 };
 

@@ -21,6 +21,9 @@ Demo accounts (seeded automatically):
 
 The seed also creates bookings in every status for Ana (pending request, confirmed upcoming, completed, cancelled, declined), so both dashboards have data on first run.
 You can also create your own account at `/signup` and choose a role.
+
+**Emails and SMS are simulated:** they are written to an outbox, visible to each user at `/outbox` (header link "Outbox").
+24-hour reminders: `npm run reminders` (or `docker compose exec app npm run reminders`). The seed includes one confirmed session about 20 hours after the first seed, so a run within ~19 hours of seeding has something to send (later: `npm run db:reset` or `docker compose down -v` to re-create it). Running it again sends nothing new.
 Upgrading a local database created before 2026-11-28 (ASSUMPTIONS A13): run `npm run db:reset`, or with Docker `docker compose down -v` before `docker compose up --build`. Both delete local data.
 
 Requirements: Docker + Docker Compose.

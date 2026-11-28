@@ -84,6 +84,7 @@ Where the PRD was silent, unclear or contradicted itself, a call was made instea
 | A26 | Calendar layout (spec 06) | Month grid, Sunday first, one month per page with previous/next. Shows pending and confirmed sessions; pending labelled "Pending". History shows the latest 100. An invalid `?month=` (not `YYYY-MM`, or year 9000+, which breaks date maths) silently shows the current month. | D2; simplest readable calendar | Week view or more history may be expected |
 | A27 | "Completed" (spec 06) | A confirmed session whose end has passed is shown as Completed to both sides; the stored status stays `CONFIRMED` (L3). | No scheduler needed | A no-show still shows as Completed (L4) |
 | A28 | Share page details (spec 07) | Besides A4's list, the client's name is not shown either (a venue or planner does not need it). No revoke or expiry (A3). Pages are `noindex` and send no referrer. | Least exposure for a link that gets forwarded | Recipient cannot tell whose booking it is from the page alone |
+| A29 | Outbox details (spec 08) | Links in messages are app paths (e.g. `/bookings/…`, `/booking/<token>`): there is no public base URL in a local demo. A reminder is due once a confirmed session is 24h away or less (exactly 24h counts) and has not started. The share link appears only in the client's messages. `/outbox` shows the latest 100 messages. The reminder SMS is kept to 160 characters (one SMS); a long address is shortened with "…". | Runs without config; mirrors P2's inclusive boundary | Links need the host added by hand |
 
 The permission matrix is in `docs/TRD.md` §3.
 
@@ -101,7 +102,7 @@ The permission matrix is in `docs/TRD.md` §3.
 | D3 | History contents | Ended, cancelled and declined bookings, newest first. | §5 | Low |
 | D4 | Client side is barely described | "My bookings": upcoming and past, status, cancel, share link. | §3, §6 | Low |
 | N1 | Which events send email | Both parties: requested, accepted, declined, cancelled. The "requested" email is also the §4 confirmation email. | §7 | Copy changes |
-| N2 | Send failure | Never rolls back the booking; logged in the outbox. | The booking matters more | Lost notices, no retry |
+| N2 | Send failure | Never rolls back the booking; the failure is logged to the server console (the outbox itself could not be written). | The booking matters more | Lost notices, no retry |
 
 ### Follow-ups to the decisions above (approved 2026-11-28)
 | ID | Gap | Proposal | Why | Impact if wrong |

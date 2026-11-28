@@ -101,7 +101,12 @@ async function seedBookings(today: string) {
     status: "PENDING" | "CONFIRMED" | "DECLINED" | "CANCELLED";
     depositStatus: "PAID" | "REFUNDED" | "FORFEITED";
     cancelledBy?: "CLIENT" | "PHOTOGRAPHER";
+    startsAt?: Date; // overrides date + hour
+    createdAt?: Date;
   };
+  // Spec 08 demo: a confirmed session ~20h from the seed run, booked 3 days earlier, so that
+  // `npm run reminders` has something to send right after seeding.
+  const in20h = new Date(Math.floor((Date.now() + 20 * 3_600_000) / 3_600_000) * 3_600_000);
   const demo: Demo[] = [
     { key: "carla-ana-pending", client: "carla@demo.test", photographer: "ana@demo.test", rate: 25000, date: nextWeekday(3, 5), hour: 10, length: 60,
       location: "Parque Ibirapuera, Portão 3, São Paulo", note: "Family portrait, 4 people (2 adults, 2 kids).", status: "PENDING", depositStatus: "PAID" },
@@ -113,13 +118,17 @@ async function seedBookings(today: string) {
       location: "Praça Pôr do Sol, São Paulo", note: "Couple portrait, 2 people.", status: "CONFIRMED", depositStatus: "PAID" },
     { key: "carla-ana-cancelled", client: "carla@demo.test", photographer: "ana@demo.test", rate: 25000, date: addDays(today, -2), hour: 15, length: 60,
       location: "Vila Madalena, São Paulo", note: "Birthday, 6 people.", status: "CANCELLED", depositStatus: "FORFEITED", cancelledBy: "CLIENT" },
+    // date/hour are unused placeholders here: startsAt overrides them.
+    { key: "carla-bruno-tomorrow", client: "carla@demo.test", photographer: "bruno@demo.test", rate: 18000, date: today, hour: 0, length: 60,
+      location: "Aterro do Flamengo, Rio de Janeiro", note: "Running club photos, 10 people.", status: "CONFIRMED", depositStatus: "PAID",
+      startsAt: in20h, createdAt: new Date(in20h.getTime() - 3 * 24 * 3_600_000) },
     { key: "diego-ana-declined", client: "diego@demo.test", photographer: "ana@demo.test", rate: 25000, date: nextWeekday(2, 10), hour: 16, length: 60,
       location: "Santos, SP (beach)", note: "Engagement shoot, 2 people.", status: "DECLINED", depositStatus: "REFUNDED" },
   ];
   for (const b of demo) {
     const paymentRef = `seed:${b.key}`;
     if (await prisma.booking.findFirst({ where: { paymentRef }, select: { id: true } })) continue;
-    const startsAt = toInstant(b.date, b.hour * 60);
+    const startsAt = b.startsAt ?? toInstant(b.date, b.hour * 60);
     try {
       await prisma.booking.create({
         data: {
@@ -136,6 +145,7 @@ async function seedBookings(today: string) {
           depositStatus: b.depositStatus,
           paymentRef,
           shareToken: randomBytes(24).toString("base64url"),
+          ...(b.createdAt ? { createdAt: b.createdAt } : {}),
         },
       });
     } catch (e) {

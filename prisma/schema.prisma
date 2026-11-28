@@ -25,6 +25,7 @@ model User {
   blockedDates      BlockedDate[]
   bookingsMade      Booking[]           @relation("BookingClient")
   bookingsReceived  Booking[]           @relation("BookingPhotographer")
+  outbox            OutboxMessage[]
 }
 
 enum BookingStatus {
@@ -65,8 +66,41 @@ model Booking {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
+  outbox          OutboxMessage[]
+
   @@index([photographerId, startsAt])
   @@index([clientId, startsAt])
+}
+
+enum Channel {
+  EMAIL
+  SMS
+}
+
+enum MessageKind {
+  REQUESTED
+  ACCEPTED
+  DECLINED
+  CANCELLED
+  REMINDER
+}
+
+// Spec 08: stands in for email and SMS (C5). Nothing is sent; each row is a message a real provider would send.
+model OutboxMessage {
+  id          String      @id @default(cuid())
+  recipientId String
+  recipient   User        @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  bookingId   String
+  booking     Booking     @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  channel     Channel
+  kind        MessageKind
+  to          String // email address or E.164 phone
+  subject     String? // email only
+  body        String
+  dedupeKey   String      @unique // booking:kind:recipient:channel (BR13: once per booking, recipient, channel)
+  createdAt   DateTime    @default(now())
+
+  @@index([recipientId, createdAt])
 }
 
 // Photographer only. Created on first save of /dashboard/profile (spec 02).

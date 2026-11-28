@@ -63,6 +63,14 @@ async function carlaRequestsASession(page: Page, daysAhead = 0) {
   return { bookingPath, ...slot };
 }
 
+/** Spec 08: an outbox card with this subject that links to this booking. */
+const outboxMessageFor = (page: Page, bookingPath: string, subject: string) =>
+  page
+    .getByRole("list", { name: "Messages" })
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("heading", { name: subject, exact: true }) })
+    .filter({ has: page.locator(`a[href="${bookingPath}"]`) });
+
 const requestsList = (page: Page) => page.getByRole("list", { name: "Booking requests" });
 
 /** Ana opens her dashboard and finds the request by its link. */
@@ -91,12 +99,21 @@ test("client books, photographer accepts, client sees it confirmed", async ({ pa
   const { bookingPath, label, profileUrl } = await carlaRequestsASession(page);
   await page.goto(profileUrl);
   await expect(page.getByRole("link", { name: label })).toHaveCount(0); // slot held while pending
+  // Spec 08 AC5: confirmation email in Carla's outbox (PRD §4).
+  await page.goto("/outbox");
+  await expect(outboxMessageFor(page, bookingPath, "Booking request sent to Ana Souza")).toBeVisible();
+  await expect(outboxMessageFor(page, bookingPath, "New booking request from Carla Mendes")).toHaveCount(0); // AC6: not hers
   await logout(page);
 
   const request = await anaFindsRequest(page, bookingPath);
   await request.getByRole("button", { name: /^Accept / }).click();
   await expect(page.getByRole("list", { name: "Upcoming sessions" }).locator(`a[href="${bookingPath}"]`)).toBeVisible(); // spec 06
   expect(await calendarHits(page, bookingPath)).toBe(1); // spec 06: on the calendar, once
+  // Spec 08 AC5: Ana got the new-request email and the accepted email; Carla's confirmation is not in her outbox.
+  await page.goto("/outbox");
+  await expect(outboxMessageFor(page, bookingPath, "New booking request from Carla Mendes")).toBeVisible();
+  await expect(outboxMessageFor(page, bookingPath, "You accepted Carla Mendes's booking")).toBeVisible();
+  await expect(outboxMessageFor(page, bookingPath, "Booking request sent to Ana Souza")).toHaveCount(0);
   await page.goto(bookingPath);
   await expect(page.getByRole("heading", { name: "Booking with Carla Mendes" })).toBeVisible(); // other party
   await expect(page.getByText("Confirmed", { exact: true })).toBeVisible();

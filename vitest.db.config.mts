@@ -7,5 +7,6 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.db-test.ts"],
+    fileParallelism: false, // the DB tests share Ana's calendar and the outbox; run files one at a time
   },
 });
