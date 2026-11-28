@@ -7,6 +7,9 @@ import { formatBRL } from "@/lib/money";
 import { formatDate, formatTime, localDateOf } from "@/lib/time";
 import { Card } from "@/components/ui/card";
 import { RespondButtons } from "@/components/respond-buttons";
+import { CopyLink } from "@/components/copy-link";
+import { ResetIcsButton } from "@/components/reset-ics-button";
+import { getOwnIcsToken } from "@/features/calendar/service";
 
 const hoursOf = (b: { startsAt: Date; endsAt: Date }) => (b.endsAt.getTime() - b.startsAt.getTime()) / 3_600_000;
 const whenOf = (b: { startsAt: Date; endsAt: Date }) =>
@@ -20,7 +23,10 @@ const monthTitle = (month: string) =>
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const user = await requirePhotographer();
   const { month: rawMonth } = await searchParams;
-  const dash = await getDashboard(user, isMonth(rawMonth) ? rawMonth : undefined);
+  const [dash, icsToken] = await Promise.all([
+    getDashboard(user, isMonth(rawMonth) ? rawMonth : undefined),
+    getOwnIcsToken(user), // spec 10
+  ]);
   const { month, requests } = dash;
 
   return (
@@ -144,6 +150,26 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               </li>
             ))}
           </ul>
+        )}
+      </Card>
+      <Card>
+        <h2 className="mb-1 text-lg font-semibold">Calendar sync</h2>
+        {icsToken ? (
+          <div className="space-y-3 text-sm">
+            <p className="text-muted">
+              Subscribe to this private link to see your confirmed sessions in Google Calendar (Other calendars → From URL)
+              or Apple Calendar (File → New Calendar Subscription). It shows client name, place and note, never phone numbers or prices.
+              Anyone with the link can read it, so keep it private.
+            </p>
+            <CopyLink path={`/api/calendar/${icsToken}`} />
+            <p className="text-muted">
+              Running locally? Google cannot reach localhost, so use{" "}
+              <a href={`/api/calendar/${icsToken}?download=1`} className="underline">Download .ics</a> and import the file.
+            </p>
+            <ResetIcsButton />
+          </div>
+        ) : (
+          <p className="text-muted">Save your profile first to get a calendar link.</p>
         )}
       </Card>
     </section>

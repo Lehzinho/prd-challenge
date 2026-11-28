@@ -9,6 +9,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Spec 10: the calendar feed URL is a secret too.
+        source: "/api/calendar/:token*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
+      {
         source: "/booking/:token*",
         headers: [
           { key: "X-Robots-Tag", value: "noindex, nofollow" },

@@ -30,6 +30,7 @@ Lives in `src/lib/permissions.ts` (`can.*`). "Own" is checked by record ownershi
 | Review | ❌ | own, completed, once | ❌ |
 | Read outbox | ❌ | own messages | own messages |
 | ICS feed (valid token) | token holder | token holder | token holder |
+| Reset own calendar link (spec 10) | ❌ | ❌ | own (`can.editSchedule`) |
 
 ## 4. Data model
 Money is integer cents in BRL, shown as `R$` (P6). Instants are stored in UTC and shown in `America/Sao_Paulo`, treated as a fixed UTC−03:00 offset (TIME-1). Weekdays, minutes of day and blocked dates are São Paulo local values.
@@ -37,7 +38,7 @@ Money is integer cents in BRL, shown as `R$` (P6). Instants are stored in UTC an
 | Entity | Fields (required unless marked `?`) | Notes |
 |---|---|---|
 | User | email (unique, stored lowercase), name, passwordHash, role | A6, B6 |
-| PhotographerProfile | userId (unique), bio, city, hourlyRateCents, sessionLengths (int[] minutes), icsToken (unique, added by spec 10) | 1–1 with a photographer |
+| PhotographerProfile | userId (unique), bio, city, hourlyRateCents, sessionLengths (int[] minutes), icsToken (unique, 32-char base64url; backfilled by migration `ics_token`) | 1–1 with a photographer |
 | AvailabilityRule | photographerId, weekday 0–6, startMinute, endMinute | Weekly windows (T5) |
 | BlockedDate | photographerId, date | Unique per photographer and date (T8) |
 | Booking | clientId, photographerId, startsAt, endsAt, location (≤200), note (≤500), clientPhone (E.164), status, cancelledBy?, hourlyRateCents, totalCents, depositCents, depositStatus, paymentRef (fake charge id), shareToken (unique) | Price snapshot (P7). No card data (C5) |

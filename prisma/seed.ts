@@ -62,7 +62,7 @@ async function main() {
     await prisma.photographerProfile.upsert({
       where: { userId: user.id },
       update: {},
-      create: { userId: user.id, ...p.profile },
+      create: { userId: user.id, icsToken: randomBytes(24).toString("base64url"), ...p.profile }, // spec 10
     });
     if ((await prisma.availabilityRule.count({ where: { photographerId: user.id } })) === 0) {
       await prisma.availabilityRule.createMany({ data: p.windows.map((w) => ({ ...w, photographerId: user.id })) });

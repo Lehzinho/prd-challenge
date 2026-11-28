@@ -113,6 +113,7 @@ model PhotographerProfile {
   city            String
   hourlyRateCents Int // BRL cents (P6)
   sessionLengths  Int[] // minutes, subset of 60/120/180/240 (Q-T3)
+  icsToken        String @unique // spec 10: private calendar feed /api/calendar/<icsToken> (192 bits)
 
   @@index([city])
 }

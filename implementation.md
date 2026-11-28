@@ -44,8 +44,8 @@ Build order approved in `ASSUMPTIONS.md` (BUILD). Numbers = build order = scope-
 - [x] 8. `docs/specs/stage-3/08-outbox-and-reminders.md` — Status: Done (commit cd8253b)
 
 ### Stage 4 — Extras (only if time is left)
-- [ ] 9. `docs/specs/stage-4/09-reviews.md` — Status: In Review
-- [ ] 10. `docs/specs/stage-4/10-ics-feed.md` — Status: not written
+- [x] 9. `docs/specs/stage-4/09-reviews.md` — Status: Done (commit 5982090)
+- [ ] 10. `docs/specs/stage-4/10-ics-feed.md` — Status: In Review
 - [ ] Polish: empty/loading/error states review, accessibility pass
 
 ## Definition of done (per spec)

@@ -1,6 +1,6 @@
 # Star rating and short review
 
-Stage: 4 · Status: In Review (check, test:db, build, E2E pass; review findings fixed) · Depends on: 08
+Stage: 4 · Status: Done (commit 5982090) · Depends on: 08
 Source: PRD §8 ("clients can leave a star rating and a short review after a completed session"); TRD §3 (Review row), §4 (Review), BR14; ASSUMPTIONS R1, R2, A27, A30
 
 ## Behavior

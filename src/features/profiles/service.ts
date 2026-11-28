@@ -6,6 +6,7 @@ import { addDays, dbToLocalDate, localDateOf, localDateToDb, toInstant, type Loc
 import { computeSlots } from "@/features/availability/slots";
 import { getBusyIntervals } from "@/features/bookings/service";
 import type { ProfileInput } from "./schema";
+import { newIcsToken } from "@/features/calendar/service";
 
 // BR9: listed only with a complete profile, at least one session length and one weekly window.
 // Profile fields are all required by the schema, so "profile exists" = all fields filled.
@@ -44,7 +45,7 @@ export async function saveProfile(user: CurrentUser, input: ProfileInput) {
     db.user.update({ where: { id: user.id }, data: { name: input.name }, select: { id: true } }),
     db.photographerProfile.upsert({
       where: { userId: user.id },
-      create: { userId: user.id, ...data },
+      create: { userId: user.id, icsToken: newIcsToken(), ...data }, // spec 10
       update: data,
       select: { id: true },
     }),
