@@ -1,50 +1,125 @@
-# TRD (lite) — derived from `docs/PRD.md`
+# TRD (lite) — Lenslink, derived from `docs/PRD.md`
 
-> Small-profile TRD for a 4h build. Every TBD becomes an Open Question in `docs/ASSUMPTIONS.md`.
+> Decisions and their reasons are in `ASSUMPTIONS.md` (repo root). IDs in brackets point there.
 
 ## 1. Summary
-<2–3 lines: what the app does, for whom, the one flow that must work.>
+Lenslink lets clients request a photography session with an independent photographer, who accepts or declines it and runs the schedule from a dashboard. The flow that must work: client picks a free slot, pays a (simulated) 30% deposit, photographer accepts, either side can cancel under the refund rule.
 
 ## 2. Roles
-| Role | Who | Notes |
-|---|---|---|
-| ADMIN | ... | ... |
-| MEMBER | ... | ... |
+| Role | Notes |
+|---|---|
+| CLIENT | Browses, books, cancels own bookings, reviews |
+| PHOTOGRAPHER | Owns a profile and availability; handles bookings received |
+
+One role per account, fixed at signup. No admin. Anonymous visitors can browse and open share links.
 
 ## 3. Permission matrix
-<!-- Mirrors src/lib/permissions.ts. Keep them in sync. -->
-| Action | ADMIN | MEMBER |
-|---|---|---|
-| ... | ✅ | own only |
+Lives in `src/lib/permissions.ts` (`can.*`). "Own" is checked by record ownership on the server, not by role alone.
+
+| Action | Anonymous | CLIENT | PHOTOGRAPHER |
+|---|---|---|---|
+| Open client area (`/bookings`) | → `/login` | ✅ | → `/dashboard` |
+| Open photographer area (`/dashboard/*`) | → `/login` | → `/bookings` | ✅ |
+| Browse photographers, view profile and free slots | ✅ | ✅ | ✅ |
+| Create booking | ❌ | ✅ | ❌ |
+| View booking in app | ❌ | own | own received |
+| View share page (valid token) | ✅ limited fields | ✅ limited fields | ✅ limited fields |
+| Accept / decline | ❌ | ❌ | own, `PENDING` (accept before start) |
+| Cancel | ❌ | own, `PENDING` or `CONFIRMED`, before start (`PENDING` after start) | own, `CONFIRMED`, before start |
+| Edit profile and availability | ❌ | ❌ | own |
+| Review | ❌ | own, completed, once | ❌ |
+| Read outbox | ❌ | own messages | own messages |
+| ICS feed (valid token) | token holder | token holder | token holder |
 
 ## 4. Data model
-| Entity | Fields (type, required) | Relations | Notes |
+Money is integer cents in BRL, shown as `R$` (P6). Instants are stored in UTC and shown in `America/Sao_Paulo`, treated as a fixed UTC−03:00 offset (TIME-1). Weekdays, minutes of day and blocked dates are São Paulo local values.
+
+| Entity | Fields (required unless marked `?`) | Notes |
+|---|---|---|
+| User | email (unique, stored lowercase), name, passwordHash, role | A6, B6 |
+| PhotographerProfile | userId (unique), bio, city, hourlyRateCents, sessionLengths (int[] minutes), icsToken (unique) | 1–1 with a photographer |
+| AvailabilityRule | photographerId, weekday 0–6, startMinute, endMinute | Weekly windows (T5) |
+| BlockedDate | photographerId, date | Unique per photographer and date (T8) |
+| Booking | clientId, photographerId, startsAt, endsAt, location (≤200), note (≤500), clientPhone (E.164), status, cancelledBy?, hourlyRateCents, totalCents, depositCents, depositStatus, shareToken (unique) | Price snapshot (P7). No card data (C5) |
+| Review | bookingId (unique), rating 1–5, text? (≤500) | R1 |
+| OutboxMessage | recipientId, bookingId, channel (EMAIL, SMS), kind, to, subject?, body, dedupeKey (unique), createdAt | Stands in for email and SMS |
+
+`photographerId`, `clientId` and `recipientId` reference `User.id`. Enums: `Role { CLIENT PHOTOGRAPHER }`, `BookingStatus { PENDING CONFIRMED DECLINED CANCELLED COMPLETED }`, `DepositStatus { PAID REFUNDED FORFEITED }`. The starter's `ADMIN`, `MEMBER`, `Task` and `TaskStatus` are removed.
+
+`COMPLETED`: computed on read (`CONFIRMED` and `endsAt` in the past). The value is never written (L3).
+
+### Status transitions
+| From | To | Who | Deposit |
 |---|---|---|---|
-| User | email (unique), name, passwordHash, role | 1–N ... | seeded demo users |
-| ... | ... | ... | ... |
+| (new) | PENDING | client, payment succeeds | PAID |
+| PENDING | CONFIRMED | photographer | PAID |
+| PENDING | DECLINED | photographer | REFUNDED |
+| PENDING | CANCELLED | client | REFUNDED |
+| CONFIRMED | CANCELLED | client, 48h or more before start | REFUNDED |
+| CONFIRMED | CANCELLED | client, less than 48h, before start | FORFEITED |
+| CONFIRMED | CANCELLED | photographer, before start | REFUNDED |
+| CONFIRMED | COMPLETED | time (derived) | PAID |
+
+No other transition is allowed. `DECLINED` and `CANCELLED` are final.
 
 ## 5. Business rules
+Test files are planned names; each spec confirms them.
+
 | ID | Rule | Enforced in | Test |
 |---|---|---|---|
-| BR1 | ... | `src/features/.../schema.ts` or `service.ts` | `*.test.ts` |
+| BR1 | A new booking starts `PENDING` and holds its slot | `features/bookings/service.ts` | bookings unit, E2E |
+| BR2 | `PENDING` and `CONFIRMED` bookings of one photographer never overlap | DB exclusion constraint | concurrent-create test |
+| BR3 | A slot is free when it is in the future, inside a weekly window, not on a blocked date and not overlapping (BR2). No notice or horizon limit | `features/availability/slots.ts` (pure) | slots unit |
+| BR4 | Starts on a 60-minute grid; length is one the photographer offers; the session fits inside one window | same | slots unit |
+| BR5 | total = hourly rate × hours; deposit = 30% (round half up); both copied onto the booking | `features/bookings/pricing.ts` (pure) | pricing unit |
+| BR6 | Payment declined, or slot taken: no booking is left behind and nothing is charged | bookings service | bookings test |
+| BR7 | Refund follows the transition table; exactly 48h counts as refundable | `features/bookings/refund.ts` (pure) | refund unit, boundaries |
+| BR8 | A transition applies only if the status is still the expected one | bookings service (conditional update) | bookings test |
+| BR9 | Only profiles with all fields, a session length and a weekly window are listed | `features/profiles/service.ts` | profiles test |
+| BR10 | Public page returns only photographer name, date, time, address, status. Never phone, email, notes or money. No address when cancelled or declined | share query with explicit `select` | share unit, E2E negative |
+| BR11 | Availability never exposes other bookings' data | availability service returns slots only | availability test |
+| BR12 | Requested, accepted, declined and cancelled each write an outbox email to both parties; a failure never rolls back the booking | notifications service, after commit | notifications test |
+| BR13 | Reminders: confirmed, starting within 24h, booked at least 24h ahead, once per booking, recipient and channel | reminder script + `dedupeKey` | reminders unit |
+| BR14 | One review per completed booking, by its client | reviews service + unique `bookingId` | reviews test |
+| BR15 | Email unique ignoring case; password at least 8 characters; role cannot change | auth schema and service | auth unit |
 
 ## 6. Screens / routes
-| Route | Purpose | Roles |
+| Route | Purpose | Access |
 |---|---|---|
-| /login | sign in | public |
-| /dashboard | ... | all |
+| `/signup`, `/login` | Create account with role, sign in | public |
+| `/photographers` | List, city filter | public |
+| `/photographers/[id]` | Profile, free slots, reviews | public |
+| `/photographers/[id]/book` | Location, note, phone, fake card, confirmation | CLIENT |
+| `/bookings` | My bookings: cancel, share link, review | CLIENT |
+| `/dashboard` | Requests, upcoming, month calendar, history | PHOTOGRAPHER |
+| `/dashboard/profile`, `/dashboard/availability` | Profile; weekly hours and blocked dates | PHOTOGRAPHER |
+| `/booking/[token]` | Share page, `noindex`, read only | public with token |
+| `/outbox` | Simulated email and SMS | logged in, own messages |
+| `/api/calendar/[token]` | ICS feed | public with token |
+
+`src/proxy.ts` allows `/login` and `/signup`; each other public route above is added by the spec that creates it. Login and signup send users to their role home (`roleHome` in `src/lib/permissions.ts`).
 
 ## 7. Integrations
-<External APIs / AI calls, if any. Timeouts, error handling, what is mocked.>
+No external calls, no API keys (C5).
+- **Payment:** `PaymentGateway` interface, fake implementation. One test card succeeds and one is declined. Card input is never stored or logged.
+- **Email / SMS:** `Notifier` interface writing `OutboxMessage` rows.
+- **Calendar:** ICS text generated by the app; no Google or Apple API.
 
 ## 8. Non-functional
-- Runs with `docker compose up --build`
-- Auth: httpOnly cookie, bcrypt, server-side checks on every data access
-- Accessibility: labels, keyboard, visible errors
+- Runs with `docker compose up --build`, seeded with demo accounts for both roles.
+- Auth: httpOnly signed cookie, bcrypt, server-side checks on private data.
+- Share and ICS tokens: at least 128 random bits from `crypto`.
+- Labels, keyboard use, visible errors; loading, error, empty and success states. Responsive from 360px.
 
 ## 9. Decisions
 | Decision | Alternatives | Why |
 |---|---|---|
+| Request flow | Instant confirmation | DEV-1 |
+| Postgres exclusion constraint (`btree_gist`, half-open range, only `PENDING` and `CONFIRMED`), added in a raw SQL migration | Check then insert; serializable transaction | The database guarantees BR2 under concurrency. Prisma cannot declare it in the schema |
+| Booking insert and fake charge in one transaction: insert first, charge second, roll back on decline | Charge first | A slot conflict is found before any charge. A real gateway would need a different design |
+| Slots computed on request | Stored slot rows | No sync problem when availability changes |
+| Fixed UTC−03:00 conversion in one helper | Timezone library | TIME-1; Brazil has had no DST since 2019. No new dependency |
+| Reminder as a script | Cron or queue | Runs locally with no extra service |
 
-## 10. Open questions
-See `docs/ASSUMPTIONS.md`.
+## 10. Open items
+None at TRD level: every row in `ASSUMPTIONS.md` is approved (2026-11-28). Public routes without `getCurrentUser()` are limited to the AUTH-PUB list. New gaps found while writing a spec go to that spec's Open Questions first.

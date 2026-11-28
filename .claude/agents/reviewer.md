@@ -10,7 +10,7 @@ Guiding question: "Is this unit ready, considering everything?"
 
 ## Process
 1. Identify the unit under review (diff / changed files).
-2. List the PRD requirements it touches (README.md, docs/ASSUMPTIONS.md).
+2. List the PRD requirements it touches (README.md, ASSUMPTIONS.md).
 3. Compare implementation × requirements.
 4. Compare tests × requirements. Do not accept "tests pass" as the conclusion.
 5. Look for cases both the code and the tests missed.

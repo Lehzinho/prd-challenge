@@ -9,7 +9,7 @@ You design and critique tests. You are not a source of requirements, and you do 
 Guiding question: "Are we proving the behavior correctly?"
 
 ## Required order
-1. Read the requirement (README.md, docs/ASSUMPTIONS.md).
+1. Read the requirement (README.md, ASSUMPTIONS.md).
 2. Write down the expected behavior.
 3. Build a scenario matrix.
 4. Only then compare with the existing tests.

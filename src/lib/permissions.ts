@@ -1,16 +1,18 @@
 // Single permission matrix. Pure functions so they are unit-tested without a DB.
-// Mirrors the "Permissions" section of the TRD / specs.
+// Mirrors docs/TRD.md §3 and the specs' Permissions sections.
 import type { Role } from "./session-token";
 
 type Actor = { id: string; role: Role };
-type Owned = { ownerId: string };
 
 export const can = {
-  viewAllTasks: (a: Actor) => a.role === "ADMIN",
-  readTask: (a: Actor, t: Owned) => a.role === "ADMIN" || t.ownerId === a.id,
-  updateTask: (a: Actor, t: Owned) => a.role === "ADMIN" || t.ownerId === a.id,
-  deleteTask: (a: Actor) => a.role === "ADMIN",
+  useClientArea: (a: Actor) => a.role === "CLIENT",
+  usePhotographerArea: (a: Actor) => a.role === "PHOTOGRAPHER",
 };
+
+// Where each role lands after login/signup, and where a wrong-role visit is sent (ASSUMPTIONS A11).
+export function roleHome(role: Role): "/dashboard" | "/bookings" {
+  return role === "PHOTOGRAPHER" ? "/dashboard" : "/bookings";
+}
 
 export class ForbiddenError extends Error {
   constructor(message = "You do not have permission to do this.") {

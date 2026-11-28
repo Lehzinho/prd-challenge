@@ -4,9 +4,9 @@
 > The human (me) reviews and commits after each spec.
 
 ## Project
-- **Name:** <from PRD>
-- **Profile:** Small (single app, 2–4 stages) — 4h build window
-- **PRD:** `docs/PRD.md` · **TRD:** `docs/TRD.md` · **Assumptions:** `docs/ASSUMPTIONS.md`
+- **Name:** Lenslink (photographer booking)
+- **Profile:** Small (single app, 4 stages). Deadline 2026-11-28 14:00
+- **PRD:** `docs/PRD.md` · **TRD:** `docs/TRD.md` · **Assumptions:** `ASSUMPTIONS.md`
 
 ## Tech stack (fixed for this build)
 | Layer | Choice | Where |
@@ -21,20 +21,26 @@
 | Run | `docker compose up --build` | `docker-compose.yml`, `Dockerfile` |
 
 ## Stages
-<!-- Fill from the TRD. Keep 2–4 stages. Order = scope-cut order (stage 1 must ship). -->
+Build order approved in `ASSUMPTIONS.md` (BUILD). Numbers = build order = scope-cut order: cut from the end. One spec per step, written just before it is built.
 
-### Stage 1 — Data model + auth/roles + core flow
-- [ ] `docs/specs/stage-1/<core-flow>.md` — Status: Draft
-- [ ] Rename/replace the `tasks` example slice to the PRD's main entity
+### Stage 1 — Accounts and the booking request
+- [ ] 1. `docs/specs/stage-1/01-auth-and-seed.md` — Status: Ready for review (replaces the `tasks` example slice)
+- [ ] 2. `docs/specs/stage-1/02-profile-and-availability.md` — Status: not written (includes public list and profile)
+- [ ] 3. `docs/specs/stage-1/03-booking.md` — Status: not written
 
-### Stage 2 — Secondary flows
-- [ ] `docs/specs/stage-2/<flow>.md` — Status: Draft
+### Stage 2 — Running the schedule
+- [ ] 4. `docs/specs/stage-2/04-accept-decline.md` — Status: not written
+- [ ] 5. `docs/specs/stage-2/05-cancel-and-refund.md` — Status: not written
+- [ ] 6. `docs/specs/stage-2/06-dashboard-and-history.md` — Status: not written
 
-### Stage 3 — List/filters/dashboard
-- [ ] `docs/specs/stage-3/<flow>.md` — Status: Draft
+### Stage 3 — Sharing and notifications
+- [ ] 7. `docs/specs/stage-3/07-share-page.md` — Status: not written
+- [ ] 8. `docs/specs/stage-3/08-outbox-and-reminders.md` — Status: not written (email + SMS rows, reminder script)
 
-### Stage 4 — Polish (only if time is left)
-- [ ] empty/loading/error states review, accessibility pass
+### Stage 4 — Extras (only if time is left)
+- [ ] 9. `docs/specs/stage-4/09-reviews.md` — Status: not written
+- [ ] 10. `docs/specs/stage-4/10-ics-feed.md` — Status: not written
+- [ ] Polish: empty/loading/error states review, accessibility pass
 
 ## Definition of done (per spec)
 - [ ] All Acceptance Criteria covered by a test or a manual check written in the spec
@@ -47,3 +53,4 @@
 <!-- Anything the implementation changed vs. the specs/TRD. Also update the doc itself. -->
 | Spec | What changed | Why |
 |---|---|---|
+| 01 | Logged-in user on `/login` or `/signup` is sent home by the page (DB check via `getOptionalUser`), not by `proxy.ts` | Proxy only sees the cookie; a cookie for a deleted user (e.g. after `db:reset`) caused a `/login` ↔ `/` redirect loop |

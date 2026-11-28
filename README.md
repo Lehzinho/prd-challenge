@@ -1,6 +1,6 @@
-# <Project name>
+# Lenslink
 
-> One line: what this app does and for whom.
+> Clients book an independent photographer for a session; photographers run their bookings from one dashboard.
 
 ## Quick start (one command)
 
@@ -14,8 +14,13 @@ Demo accounts (seeded automatically):
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | admin@demo.test | demo1234 |
-| Member | member@demo.test | demo1234 |
+| Photographer | ana@demo.test | demo1234 |
+| Photographer | bruno@demo.test | demo1234 |
+| Client | carla@demo.test | demo1234 |
+| Client | diego@demo.test | demo1234 |
+
+You can also create your own account at `/signup` and choose a role.
+Upgrading a local database created before 2026-11-28 (ASSUMPTIONS A13): run `npm run db:reset`, or with Docker `docker compose down -v` before `docker compose up --build`. Both delete local data.
 
 Requirements: Docker + Docker Compose.
 
@@ -42,7 +47,7 @@ Checks: `npm run check` (typecheck + lint + unit tests) · E2E: `npm run build &
 | FR2 | ... | ⚠️ Partial — see Out of scope | ... | ... |
 
 ## 2. How I worked (spec-driven)
-PRD → `docs/ASSUMPTIONS.md` (gaps) → `docs/TRD.md` (data, roles, rules) → one spec per flow in `docs/specs/stage-N/` → `implementation.md` as the AI's entry point → implement → tests → review → manual commit.
+PRD → `ASSUMPTIONS.md` (gaps) → `docs/TRD.md` (data, roles, rules) → one spec per flow in `docs/specs/stage-N/` → `implementation.md` as the AI's entry point → implement → tests → review → manual commit.
 The specs, not chat prompts, drove the AI agent.
 
 ## 3. Architecture
@@ -85,7 +90,7 @@ See `docs/TRD.md` §5 — each rule links to where it is enforced and tested.
 - ...
 
 ## 7. How I used AI
-- **Tool:** Claude Code (<model>). Session export: `docs/ai-session/`.
+- **Tool:** Claude Code (<model>). Session export: `ai-sessions/`.
 - **Rules given to the AI:** `CLAUDE.md` (scope, stack conventions, every data access through the DAL, no new deps without reason, tests from acceptance criteria, never commit).
 - **Entry point:** `implementation.md` — the agent worked spec by spec, not from free-form prompts.
 - **Agents:** `.claude/agents/reviewer.md` (READY/NOT READY gate before each commit), `.claude/agents/testing.md` (tests derived from ACs).

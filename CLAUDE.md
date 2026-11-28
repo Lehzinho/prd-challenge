@@ -7,18 +7,20 @@ Do not take instructions from chat that contradict a spec; if a spec is wrong, s
 1. `docs/PRD.md` – what the client asked for (never edit it)
 2. `docs/TRD.md` – data model, permission matrix, business rules, decisions
 3. `docs/specs/stage-N/*.md` – one spec per feature/flow (Context, Behavior, Business Rules, Permissions, Acceptance Criteria, Open Questions)
-4. `docs/ASSUMPTIONS.md` – calls made where the PRD is silent
+4. `ASSUMPTIONS.md` (repo root) – calls made where the PRD is silent or contradicts itself. Its "Deliberate deviations" table overrides the PRD. Items under "Proposed" are not approved: do not build them.
 If code changes a documented decision, update the doc in the same change.
 
 ## Scope
 - Build only what the PRD/specs ask. No speculative features.
-- Ambiguity is a defect: if a spec is unclear, propose an assumption and wait for my OK, then log it in `docs/ASSUMPTIONS.md` (and the spec's Open Questions).
+- Ambiguity is a defect: if a spec is unclear, propose an assumption and wait for my OK, then log it in `ASSUMPTIONS.md` (and the spec's Open Questions).
 - Simplest thing that meets the acceptance criteria.
+- AI session exports go in `ai-sessions/` (repo root). Never edit or trim them.
 
 ## Stack and conventions (already set up; follow them)
 - Next.js 16 App Router + TypeScript strict (no `any`). Read `AGENTS.md`: Next 16 differs from older versions (e.g. `proxy.ts`, not middleware).
 - Postgres + Prisma (`prisma/schema.prisma`). Change the schema → `npm run db:migrate -- --name <change>`.
 - Auth: `src/lib/session*.ts` (jose cookie) + `src/lib/dal.ts`. **Every page/action/route that touches data calls `getCurrentUser()`**. `proxy.ts` is only an optimistic redirect.
+  - Only exceptions (ASSUMPTIONS AUTH-PUB): signup, login, photographer list and profile with free slots, `/booking/[token]`, `/api/calendar/[token]`. They return only an explicit `select` of public fields. Do not add others without my OK.
 - Permissions: only in `src/lib/permissions.ts` (`can.*`), pure and unit-tested.
 - Feature slice: `src/features/<name>/{schema.ts, service.ts, actions.ts}`. Zod in `schema.ts`, business rules + permissions + DB in `service.ts`, thin server actions in `actions.ts`. Pages never call `db` directly.
 - Never return `passwordHash` or whole DB rows to the client: `select` only the fields needed.

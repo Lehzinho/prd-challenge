@@ -1,23 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { can } from "./permissions";
+import { can, roleHome } from "./permissions";
 
-const admin = { id: "a1", role: "ADMIN" as const };
-const member = { id: "m1", role: "MEMBER" as const };
+// Spec 01 Permissions table + AC1/AC2/AC8 (role homes, wrong-role redirect target).
+const client = { id: "c1", role: "CLIENT" as const };
+const photographer = { id: "p1", role: "PHOTOGRAPHER" as const };
 
-describe("permission matrix", () => {
-  it("only admins see every task", () => {
-    expect(can.viewAllTasks(admin)).toBe(true);
-    expect(can.viewAllTasks(member)).toBe(false);
+describe("role areas (spec 01)", () => {
+  it("only clients use the client area", () => {
+    expect(can.useClientArea(client)).toBe(true);
+    expect(can.useClientArea(photographer)).toBe(false);
   });
 
-  it("members can update only their own tasks", () => {
-    expect(can.updateTask(member, { ownerId: "m1" })).toBe(true);
-    expect(can.updateTask(member, { ownerId: "someone-else" })).toBe(false);
-    expect(can.updateTask(admin, { ownerId: "someone-else" })).toBe(true);
+  it("only photographers use the photographer area", () => {
+    expect(can.usePhotographerArea(photographer)).toBe(true);
+    expect(can.usePhotographerArea(client)).toBe(false);
   });
 
-  it("only admins delete", () => {
-    expect(can.deleteTask(member)).toBe(false);
-    expect(can.deleteTask(admin)).toBe(true);
+  it("each role lands on its own home, which is also where a wrong-role visit goes", () => {
+    expect(roleHome("CLIENT")).toBe("/bookings");
+    expect(roleHome("PHOTOGRAPHER")).toBe("/dashboard");
   });
 });

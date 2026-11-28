@@ -1,7 +1,7 @@
 // Edge-safe: used by proxy.ts and by session.ts. No Node-only imports here.
 import { SignJWT, jwtVerify } from "jose";
 
-export type Role = "ADMIN" | "MEMBER";
+export type Role = "CLIENT" | "PHOTOGRAPHER";
 export type SessionPayload = { userId: string; role: Role; expiresAt: string };
 
 export const SESSION_COOKIE = "session";

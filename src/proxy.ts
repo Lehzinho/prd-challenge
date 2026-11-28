@@ -2,18 +2,18 @@ import { NextResponse, type NextRequest } from "next/server";
 import { decrypt, SESSION_COOKIE } from "@/lib/session-token";
 
 // Optimistic redirect only (cookie check, no DB). Real checks are in src/lib/dal.ts.
-const PUBLIC_ROUTES = ["/login"];
+// Public routes are added by the spec that creates them (ASSUMPTIONS AUTH-PUB).
+// Logged-in users on /login or /signup are sent home by those pages (they check the DB),
+// so a stale cookie for a deleted user cannot cause a redirect loop.
+const PUBLIC_ROUTES = ["/login", "/signup"];
 
 export default async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
-  const isPublic = PUBLIC_ROUTES.includes(path);
-  const session = await decrypt(req.cookies.get(SESSION_COOKIE)?.value);
+  if (PUBLIC_ROUTES.includes(path)) return NextResponse.next();
 
-  if (!isPublic && !session?.userId) {
+  const session = await decrypt(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!session?.userId) {
     return NextResponse.redirect(new URL("/login", req.nextUrl));
-  }
-  if (isPublic && session?.userId) {
-    return NextResponse.redirect(new URL("/dashboard", req.nextUrl));
   }
   return NextResponse.next();
 }

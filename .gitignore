@@ -44,3 +44,10 @@ next-env.d.ts
 
 # keep the example env
 !.env.example
+
+# personal notes
+RUNBOOK_LowCode_PT.md
+
+# playwright
+/test-results/
+/playwright-report/
