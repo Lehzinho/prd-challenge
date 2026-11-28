@@ -85,6 +85,7 @@ Where the PRD was silent, unclear or contradicted itself, a call was made instea
 | A27 | "Completed" (spec 06) | A confirmed session whose end has passed is shown as Completed to both sides; the stored status stays `CONFIRMED` (L3). | No scheduler needed | A no-show still shows as Completed (L4) |
 | A28 | Share page details (spec 07) | Besides A4's list, the client's name is not shown either (a venue or planner does not need it). No revoke or expiry (A3). Pages are `noindex` and send no referrer. | Least exposure for a link that gets forwarded | Recipient cannot tell whose booking it is from the page alone |
 | A29 | Outbox details (spec 08) | Links in messages are app paths (e.g. `/bookings/…`, `/booking/<token>`): there is no public base URL in a local demo. A reminder is due once a confirmed session is 24h away or less (exactly 24h counts) and has not started. The share link appears only in the client's messages. `/outbox` shows the latest 100 messages. The reminder SMS is kept to 160 characters (one SMS); a long address is shortened with "…". | Runs without config; mirrors P2's inclusive boundary | Links need the host added by hand |
+| A30 | Reviews on the public profile (spec 09) | Average with one decimal plus count; the latest 20 reviews, newest first; the reviewer's first name only (first word of their name) and month/year. | R1; least exposure for a public page | Full history is not browsable |
 
 The permission matrix is in `docs/TRD.md` §3.
 

@@ -74,6 +74,7 @@ async function main() {
     }
   }
   await seedBookings(today);
+  await seedReviews();
   console.log(`Seed done: ${users.length} demo users, ${Object.keys(photographers).length} photographer profiles`);
 }
 
@@ -116,6 +117,8 @@ async function seedBookings(today: string) {
       location: "Av. Paulista 1578, São Paulo (MASP)", note: "Small-business headshots, 3 people.", status: "CONFIRMED", depositStatus: "PAID" },
     { key: "carla-ana-completed", client: "carla@demo.test", photographer: "ana@demo.test", rate: 25000, date: addDays(today, -6), hour: 10, length: 60,
       location: "Praça Pôr do Sol, São Paulo", note: "Couple portrait, 2 people.", status: "CONFIRMED", depositStatus: "PAID" },
+    { key: "diego-ana-completed", client: "diego@demo.test", photographer: "ana@demo.test", rate: 25000, date: addDays(today, -9), hour: 14, length: 60,
+      location: "Jardim Botânico, São Paulo", note: "Family portrait, 3 people. Left unreviewed for the review demo.", status: "CONFIRMED", depositStatus: "PAID" },
     { key: "carla-ana-cancelled", client: "carla@demo.test", photographer: "ana@demo.test", rate: 25000, date: addDays(today, -2), hour: 15, length: 60,
       location: "Vila Madalena, São Paulo", note: "Birthday, 6 people.", status: "CANCELLED", depositStatus: "FORFEITED", cancelledBy: "CLIENT" },
     // date/hour are unused placeholders here: startsAt overrides them.
@@ -154,6 +157,17 @@ async function seedBookings(today: string) {
       throw e;
     }
   }
+}
+
+// Spec 09 demo: Carla's completed session with Ana has a 5-star review. Upsert by bookingId (unique).
+async function seedReviews() {
+  const booking = await prisma.booking.findFirst({ where: { paymentRef: "seed:carla-ana-completed" }, select: { id: true } });
+  if (!booking) return;
+  await prisma.review.upsert({
+    where: { bookingId: booking.id },
+    update: {},
+    create: { bookingId: booking.id, rating: 5, text: "Ana put us both at ease. Lovely natural-light couple photos at sunset." },
+  });
 }
 
 main()

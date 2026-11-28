@@ -41,7 +41,7 @@ Money is integer cents in BRL, shown as `R$` (P6). Instants are stored in UTC an
 | AvailabilityRule | photographerId, weekday 0–6, startMinute, endMinute | Weekly windows (T5) |
 | BlockedDate | photographerId, date | Unique per photographer and date (T8) |
 | Booking | clientId, photographerId, startsAt, endsAt, location (≤200), note (≤500), clientPhone (E.164), status, cancelledBy?, hourlyRateCents, totalCents, depositCents, depositStatus, paymentRef (fake charge id), shareToken (unique) | Price snapshot (P7). No card data (C5) |
-| Review | bookingId (unique), rating 1–5, text? (≤500) | R1 |
+| Review | bookingId (unique), rating 1–5 (CHECK), text? (≤500), createdAt | R1, A30. Cascades with booking |
 | OutboxMessage | recipientId, bookingId, channel (EMAIL, SMS), kind (REQUESTED, ACCEPTED, DECLINED, CANCELLED, REMINDER), to, subject?, body, dedupeKey (unique), createdAt | Stands in for email and SMS. Cascades with booking and user |
 
 `photographerId`, `clientId` and `recipientId` reference `User.id`. Enums: `Role { CLIENT PHOTOGRAPHER }`, `BookingStatus { PENDING CONFIRMED DECLINED CANCELLED COMPLETED }`, `DepositStatus { PAID REFUNDED FORFEITED }`. The starter's `ADMIN`, `MEMBER`, `Task` and `TaskStatus` are removed.
@@ -80,7 +80,7 @@ Test files are planned names; each spec confirms them.
 | BR11 | Availability never exposes other bookings' data | availability service returns slots only | availability test |
 | BR12 | Requested, accepted, declined and cancelled each write an outbox email to both parties; a failure never rolls back the booking | `features/notifications/service.ts`, called after commit | `notifications/*.test.ts`, bookings `service.test.ts` |
 | BR13 | Reminders: confirmed, starting within 24h, booked at least 24h ahead, once per booking, recipient and channel | `scripts/send-reminders.ts` → `runReminders` + `dedupeKey` | `messages.test.ts`, `reminders.db-test.ts` |
-| BR14 | One review per completed booking, by its client | reviews service + unique `bookingId` | reviews test |
+| BR14 | One review per completed booking, by its client | `features/reviews/{rules,service}.ts` + unique `bookingId` + DB CHECK rating 1–5 | `reviews/reviews.test.ts`, `reviews/service.test.ts`, `e2e/reviews.spec.ts` |
 | BR15 | Email unique ignoring case; password at least 8 characters; role cannot change | auth schema and service | auth unit |
 
 ## 6. Screens / routes

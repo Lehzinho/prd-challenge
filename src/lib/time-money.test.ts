@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, formatTime, isLocalDate, localDateOf, toInstant, weekdayOf } from "./time";
+import { addDays, formatMonthYear, formatTime, isLocalDate, localDateOf, toInstant, weekdayOf } from "./time";
 import { formatBRL, parseReaisToCents } from "./money";
 
 // Spec 02 AC8 (TIME-1, P6).
@@ -16,6 +16,11 @@ describe("São Paulo time (fixed UTC−03:00)", () => {
   it("weekday and day arithmetic", () => {
     expect(weekdayOf("2026-11-30")).toBe(1);
     expect(addDays("2026-11-30", 2)).toBe("2026-12-02");
+  });
+
+  it("month/year uses the São Paulo date: 22:00 on 30 Nov (01:00 UTC on 1 Dec) is still Nov", () => {
+    expect(formatMonthYear(localDateOf(new Date("2026-12-01T01:00:00Z")))).toBe("Nov 2026");
+    expect(formatMonthYear(localDateOf(new Date("2026-12-01T03:00:00Z")))).toBe("Dec 2026");
   });
 
   it("validates YYYY-MM-DD dates", () => {

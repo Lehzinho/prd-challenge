@@ -6,6 +6,7 @@ import { PrismaClient } from "@prisma/client";
 
 export const E2E_LOCATION = "E2E test location";
 export const E2E_EMAIL_PREFIXES = ["e2e-", "photog-"];
+export const E2E_REVIEW_TEXT = "E2E test review";
 
 export default async function cleanup() {
   if (!process.env.DATABASE_URL) process.loadEnvFile?.(".env");
@@ -18,6 +19,10 @@ export default async function cleanup() {
     const ids = users.map((u) => u.id);
     const bookings = await prisma.booking.deleteMany({
       where: { OR: [{ location: E2E_LOCATION }, { clientId: { in: ids } }, { photographerId: { in: ids } }] },
+    });
+    // Spec 09: the review the E2E test writes, and any review on Diego's demo session (kept unreviewed for the test).
+    await prisma.review.deleteMany({
+      where: { OR: [{ text: E2E_REVIEW_TEXT }, { booking: { paymentRef: "seed:diego-ana-completed" } }] },
     });
     const deleted = await prisma.user.deleteMany({ where: { id: { in: ids } } }); // profiles/windows cascade
     if (bookings.count || deleted.count) {

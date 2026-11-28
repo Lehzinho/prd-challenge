@@ -45,6 +45,13 @@ export function formatDate(date: LocalDate): string {
     .replace(",", "");
 }
 
+/** `Nov 2026` for a São Paulo local date (convert instants with localDateOf first). */
+export function formatMonthYear(date: LocalDate): string {
+  return new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
+}
+
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
 
 /** `09:00` from a minute of day (0–1440). */

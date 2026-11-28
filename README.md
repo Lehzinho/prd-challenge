@@ -19,7 +19,7 @@ Demo accounts (seeded automatically):
 | Client | carla@demo.test | demo1234 |
 | Client | diego@demo.test | demo1234 |
 
-The seed also creates bookings in every status for Ana (pending request, confirmed upcoming, completed, cancelled, declined), so both dashboards have data on first run.
+The seed also creates bookings in every status for Ana (pending request, confirmed upcoming, completed with a review, completed without one for Diego to review, cancelled, declined), so both dashboards have data on first run.
 You can also create your own account at `/signup` and choose a role.
 
 **Emails and SMS are simulated:** they are written to an outbox, visible to each user at `/outbox` (header link "Outbox").

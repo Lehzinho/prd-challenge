@@ -9,6 +9,8 @@ import { Card } from "@/components/ui/card";
 import { RespondButtons } from "@/components/respond-buttons";
 import { CancelButton } from "@/components/cancel-button";
 import { CopyLink } from "@/components/copy-link";
+import { ReviewForm } from "@/components/review-form";
+import { Stars } from "@/components/stars";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string }> };
 
@@ -69,6 +71,18 @@ export default async function BookingPage({ params, searchParams }: Props) {
         <Card>
           <h2 className="mb-2 font-semibold">Answer this request</h2>
           <RespondButtons id={b.id} canAccept={b.canAccept} label={`${b.client.name}`} />
+        </Card>
+      ) : null}
+      {b.review ? (
+        <Card>
+          <h2 className="mb-1 font-semibold">{user.role === "CLIENT" ? "Your review" : "Client review"}</h2>
+          <Stars rating={b.review.rating} />
+          {b.review.text ? <p className="mt-1 whitespace-pre-line text-sm">{b.review.text}</p> : null}
+        </Card>
+      ) : b.canReview ? (
+        <Card>
+          <h2 className="mb-2 font-semibold">Review this session</h2>
+          <ReviewForm bookingId={b.id} />
         </Card>
       ) : null}
       <Card>

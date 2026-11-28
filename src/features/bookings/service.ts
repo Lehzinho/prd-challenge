@@ -12,6 +12,7 @@ import { respondTransition, transitionErrorMessage, type RespondAction } from ".
 import { cancelOutcome, cancelRefusalMessage } from "./refund";
 import { calendarDays, displayStatus, partitionDashboard } from "./dashboard";
 import { notifyBookingEvent } from "@/features/notifications/service";
+import { reviewRefusal } from "@/features/reviews/rules";
 
 export class NotBookableError extends Error {
   constructor() {
@@ -196,6 +197,7 @@ export async function getBooking(user: CurrentUser, id: string) {
       depositStatus: true,
       cancelledBy: true,
       shareToken: true, // only to this booking's client and photographer (spec 07, A5)
+      review: { select: { rating: true, text: true, createdAt: true } }, // spec 09
       client: { select: { name: true } },
       photographer: { select: { name: true } },
     },
@@ -210,7 +212,9 @@ export async function getBooking(user: CurrentUser, id: string) {
   // Spec 04: the photographer may answer a PENDING request; accept only before the start (Q-EXP).
   const canRespond = b.status === "PENDING" && can.respondToBooking(user, b);
   const shownStatus = displayStatus(b.status, b.endsAt, new Date()); // A27
-  return { ...b, shownStatus, canRespond, canAccept: canRespond && b.startsAt > new Date(), cancelPreview };
+  // Spec 09: the client may review a completed session once (BR14).
+  const canReview = can.reviewBooking(user, b) && reviewRefusal({ ...b, hasReview: !!b.review }, new Date()) === null;
+  return { ...b, shownStatus, canReview, canRespond, canAccept: canRespond && b.startsAt > new Date(), cancelPreview };
 }
 
 // ---- Spec 04: photographer answers a request ----

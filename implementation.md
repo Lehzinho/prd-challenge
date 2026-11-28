@@ -41,10 +41,10 @@ Build order approved in `ASSUMPTIONS.md` (BUILD). Numbers = build order = scope-
 ### Stage 3 — Sharing and notifications
 - [x] 7. `docs/specs/stage-3/07-share-page.md` — Status: Done (commit 0d7f882)
   - Note (user): add the share route to the public list in `src/proxy.ts` and test it logged out.
-- [ ] 8. `docs/specs/stage-3/08-outbox-and-reminders.md` — Status: In Review (email + SMS rows, reminder script)
+- [x] 8. `docs/specs/stage-3/08-outbox-and-reminders.md` — Status: Done (commit cd8253b)
 
 ### Stage 4 — Extras (only if time is left)
-- [ ] 9. `docs/specs/stage-4/09-reviews.md` — Status: not written
+- [ ] 9. `docs/specs/stage-4/09-reviews.md` — Status: In Review
 - [ ] 10. `docs/specs/stage-4/10-ics-feed.md` — Status: not written
 - [ ] Polish: empty/loading/error states review, accessibility pass
 

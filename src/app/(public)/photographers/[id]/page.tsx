@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublicProfile, SLOT_DAYS } from "@/features/profiles/service";
 import { formatBRL } from "@/lib/money";
-import { addDays, formatDate, formatTime, isLocalDate } from "@/lib/time";
+import { addDays, formatDate, formatMonthYear, formatTime, isLocalDate, localDateOf } from "@/lib/time";
 import { Card } from "@/components/ui/card";
+import { Stars } from "@/components/stars";
+import { getPublicReviews } from "@/features/reviews/service";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -20,6 +22,7 @@ export default async function PhotographerProfilePage({ params, searchParams }: 
     from: isLocalDate(sp.from) && sp.from < "9000-01-01" ? sp.from : undefined,
   });
   if (!data) notFound(); // B1: incomplete or unknown profile
+  const reviews = await getPublicReviews(data.id); // spec 09
 
   const { profile } = data;
   const href = (q: { length?: number; from?: string }) =>
@@ -32,6 +35,17 @@ export default async function PhotographerProfilePage({ params, searchParams }: 
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold">{data.name}</h1>
         <p className="text-muted">{profile.city} · {formatBRL(profile.hourlyRateCents)} / hour</p>
+        <p className="text-sm">
+          {reviews.average === null ? (
+            "No reviews yet"
+          ) : (
+            <>
+              <span className="sr-only">Average rating </span>
+              <span aria-hidden="true">★ </span>
+              {reviews.average.toFixed(1)} · {reviews.count} {reviews.count === 1 ? "review" : "reviews"}
+            </>
+          )}
+        </p>
       </header>
       <p className="whitespace-pre-line">{profile.bio}</p>
 
@@ -84,6 +98,28 @@ export default async function PhotographerProfilePage({ params, searchParams }: 
             </li>
           ))}
         </ul>
+      </div>
+      <div className="space-y-3">
+        <h2 className="text-lg font-semibold">Reviews</h2>
+        {reviews.reviews.length === 0 ? (
+          <p className="text-muted">No reviews yet.</p>
+        ) : (
+          <ul aria-label="Reviews" className="space-y-3">
+            {reviews.reviews.map((r) => (
+              <li key={r.id}>
+                <Card>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <Stars rating={r.rating} />
+                    <span className="text-muted">
+                      {r.reviewer} · {formatMonthYear(localDateOf(r.createdAt))}
+                    </span>
+                  </div>
+                  {r.text ? <p className="mt-2 whitespace-pre-line text-sm">{r.text}</p> : null}
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   );

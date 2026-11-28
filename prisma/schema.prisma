@@ -67,6 +67,7 @@ model Booking {
   updatedAt       DateTime      @updatedAt
 
   outbox          OutboxMessage[]
+  review          Review?
 
   @@index([photographerId, startsAt])
   @@index([clientId, startsAt])
@@ -136,4 +137,14 @@ model BlockedDate {
   date           DateTime @db.Date
 
   @@unique([photographerId, date])
+}
+
+// Spec 09 (R1, BR14): one review per completed booking, by its client. Rating 1–5 is also a DB CHECK.
+model Review {
+  id        String   @id @default(cuid())
+  bookingId String   @unique
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  rating    Int
+  text      String?
+  createdAt DateTime @default(now())
 }

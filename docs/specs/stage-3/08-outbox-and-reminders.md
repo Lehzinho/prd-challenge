@@ -1,6 +1,6 @@
 # Outbox emails, SMS and the 24-hour reminder
 
-Stage: 3 · Status: In Review (check, test:db, build, E2E pass; review findings fixed) · Depends on: 07
+Stage: 3 · Status: Done (commit cd8253b) · Depends on: 07
 Source: PRD §4 (confirmation email), §7 (email to both parties on created/changed/cancelled; reminder 24h before), §8 (SMS reminders to clients); TRD §4 (OutboxMessage), §7, BR12, BR13; ASSUMPTIONS C5, N1–N5, A29
 
 ## Behavior
