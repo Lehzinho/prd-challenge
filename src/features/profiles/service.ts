@@ -2,8 +2,9 @@ import "server-only";
 import { db } from "@/lib/db";
 import { can, ForbiddenError } from "@/lib/permissions";
 import type { CurrentUser } from "@/lib/dal";
-import { dbToLocalDate, localDateOf, localDateToDb, type LocalDate } from "@/lib/time";
+import { addDays, dbToLocalDate, localDateOf, localDateToDb, toInstant, type LocalDate } from "@/lib/time";
 import { computeSlots } from "@/features/availability/slots";
+import { getBusyIntervals } from "@/features/bookings/service";
 import type { ProfileInput } from "./schema";
 
 // BR9: listed only with a complete profile, at least one session length and one weekly window.
@@ -108,7 +109,8 @@ export async function getPublicProfile(id: string, opts: { length?: number; from
   const days = computeSlots({
     windows: row.availabilityRules,
     blockedDates: row.blockedDates.map((b) => dbToLocalDate(b.date)),
-    busy: [], // spec 03 adds PENDING + CONFIRMED bookings
+    // BR2/BR11: PENDING + CONFIRMED bookings, start and end only.
+    busy: await getBusyIntervals(row.id, toInstant(from, 0), toInstant(addDays(from, SLOT_DAYS), 0)),
     lengthMinutes: length,
     from,
     days: SLOT_DAYS,

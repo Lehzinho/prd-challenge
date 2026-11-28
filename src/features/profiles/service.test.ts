@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 const user = { findMany: vi.fn(), findFirst: vi.fn() };
-vi.mock("@/lib/db", () => ({ db: { user } }));
+const booking = { findMany: vi.fn<(args: { where: { status: unknown }; select: unknown }) => Promise<never[]>>(async () => []) };
+vi.mock("@/lib/db", () => ({ db: { user, booking } }));
 
 const { listPhotographers, getPublicProfile } = await import("./service");
 
@@ -36,7 +37,19 @@ describe("public photographer queries", () => {
     ];
     expect(keys).not.toContain("email");
     expect(keys).not.toContain("passwordHash");
-    expect(keys).not.toContain("bookings");
+    expect(keys).not.toContain("bookingsReceived");
+  });
+
+  it("BR11: busy times come from PENDING/CONFIRMED bookings, start and end only", async () => {
+    user.findFirst.mockResolvedValue({
+      id: "p1", name: "Ana",
+      profile: { bio: "b", city: "SP", hourlyRateCents: 25000, sessionLengths: [60] },
+      availabilityRules: [], blockedDates: [],
+    });
+    await getPublicProfile("p1", {});
+    const args = booking.findMany.mock.calls[0][0];
+    expect(args.where.status).toEqual({ in: ["PENDING", "CONFIRMED"] });
+    expect(args.select).toEqual({ startsAt: true, endsAt: true });
   });
 
   it("uses the chosen length only if offered, otherwise the shortest (AC4, A16)", async () => {

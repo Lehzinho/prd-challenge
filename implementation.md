@@ -25,8 +25,8 @@ Build order approved in `ASSUMPTIONS.md` (BUILD). Numbers = build order = scope-
 
 ### Stage 1 — Accounts and the booking request
 - [x] 1. `docs/specs/stage-1/01-auth-and-seed.md` — Status: Done (commit 75e0037)
-- [ ] 2. `docs/specs/stage-1/02-profile-and-availability.md` — Status: In Review (includes public list and profile)
-- [ ] 3. `docs/specs/stage-1/03-booking.md` — Status: not written
+- [x] 2. `docs/specs/stage-1/02-profile-and-availability.md` — Status: Done (commit 1db7bd4)
+- [ ] 3. `docs/specs/stage-1/03-booking.md` — Status: In Review
 
 **Required tests (user, 2026-11-28):**
 - Spec 03 (booking): unit tests for no double booking (BR2, overlap/concurrency) and deposit math (BR5: 30%, rounding, cents).
@@ -34,7 +34,7 @@ Build order approved in `ASSUMPTIONS.md` (BUILD). Numbers = build order = scope-
 - Final E2E (replaces spec-level main flows once spec 04 lands): client books → photographer accepts → client sees booking confirmed.
 
 ### Stage 2 — Running the schedule
-- [ ] 4. `docs/specs/stage-2/04-accept-decline.md` — Status: not written
+- [ ] 4. `docs/specs/stage-2/04-accept-decline.md` — Status: In Review
 - [ ] 5. `docs/specs/stage-2/05-cancel-and-refund.md` — Status: not written
 - [ ] 6. `docs/specs/stage-2/06-dashboard-and-history.md` — Status: not written
 
@@ -58,4 +58,5 @@ Build order approved in `ASSUMPTIONS.md` (BUILD). Numbers = build order = scope-
 <!-- Anything the implementation changed vs. the specs/TRD. Also update the doc itself. -->
 | Spec | What changed | Why |
 |---|---|---|
+| 03/04 | E2E suite cleans up after itself (`e2e/cleanup.ts` as Playwright global setup + teardown: bookings at `E2E test location`, users `e2e-*`/`photog-*@demo.test`) | Runs were leaving pending bookings and test users in the dev DB (found by the developer's manual test) |
 | 01 | Logged-in user on `/login` or `/signup` is sent home by the page (DB check via `getOptionalUser`), not by `proxy.ts` | Proxy only sees the cookie; a cookie for a deleted user (e.g. after `db:reset`) caused a `/login` ↔ `/` redirect loop |

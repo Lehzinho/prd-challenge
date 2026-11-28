@@ -1,6 +1,8 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { addDays, localDateOf, localDateToDb } from "../src/lib/time";
+import { randomBytes } from "node:crypto";
+import { addDays, localDateOf, localDateToDb, toInstant, weekdayOf } from "../src/lib/time";
+import { priceFor } from "../src/features/bookings/pricing";
 
 const prisma = new PrismaClient();
 
@@ -71,7 +73,45 @@ async function main() {
       });
     }
   }
+  await seedBookings(today);
   console.log(`Seed done: ${users.length} demo users, ${Object.keys(photographers).length} photographer profiles`);
+}
+
+// Demo requests so the photographer side has something to answer (R2). Only if there are no bookings yet.
+// Dates are relative to the seed run and avoid Ana's demo blocked date (today + 3).
+async function seedBookings(today: string) {
+  if ((await prisma.booking.count()) > 0) return;
+  const id = async (email: string) => (await prisma.user.findUniqueOrThrow({ where: { email }, select: { id: true } })).id;
+  const nextWeekday = (weekday: number, minDays: number) => {
+    let d = addDays(today, minDays);
+    while (weekdayOf(d) !== weekday) d = addDays(d, 1);
+    return d;
+  };
+  const demo = [
+    { client: "carla@demo.test", photographer: "ana@demo.test", rate: 25000, date: nextWeekday(3, 5), hour: 10, length: 60,
+      location: "Parque Ibirapuera, Portão 3, São Paulo", note: "Family portrait, 4 people (2 adults, 2 kids)." },
+    { client: "diego@demo.test", photographer: "bruno@demo.test", rate: 18000, date: nextWeekday(4, 5), hour: 11, length: 120,
+      location: "Rua Visconde de Pirajá 100, Ipanema, Rio de Janeiro", note: "Small café launch event, about 30 guests." },
+  ];
+  for (const b of demo) {
+    const startsAt = toInstant(b.date, b.hour * 60);
+    await prisma.booking.create({
+      data: {
+        clientId: await id(b.client),
+        photographerId: await id(b.photographer),
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + b.length * 60_000),
+        location: b.location,
+        note: b.note,
+        clientPhone: "+5511987654321",
+        status: "PENDING",
+        ...priceFor(b.rate, b.length),
+        depositStatus: "PAID",
+        paymentRef: "seed",
+        shareToken: randomBytes(24).toString("base64url"),
+      },
+    });
+  }
 }
 
 main()

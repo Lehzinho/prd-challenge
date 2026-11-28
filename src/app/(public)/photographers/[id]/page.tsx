@@ -49,7 +49,7 @@ export default async function PhotographerProfilePage({ params, searchParams }: 
             </Link>
           ))}
         </nav>
-        <p className="text-sm text-muted">Times are São Paulo time (UTC−3).</p>
+        <p className="text-sm text-muted">Times are São Paulo time (UTC−3). Pick a time to request it; you pay a 30% deposit.</p>
 
         <div className="flex items-center justify-between text-sm">
           {canGoBack ? (
@@ -68,7 +68,15 @@ export default async function PhotographerProfilePage({ params, searchParams }: 
                 ) : (
                   <ul aria-label={`Free times on ${formatDate(day.date)}`} className="mt-2 flex flex-wrap gap-2 text-sm">
                     {day.slots.map((s) => (
-                      <li key={s.toISOString()} className="rounded-md border border-border px-2 py-1">{formatTime(s)}</li>
+                      <li key={s.toISOString()}>
+                        <Link
+                          href={`/photographers/${data.id}/book?start=${encodeURIComponent(s.toISOString())}&length=${data.length}`}
+                          className="block rounded-md border border-border px-2 py-1 hover:bg-bg focus-visible:outline-2 focus-visible:outline-primary"
+                          aria-label={`Book ${formatDate(day.date)} at ${formatTime(s)}`}
+                        >
+                          {formatTime(s)}
+                        </Link>
+                      </li>
                     ))}
                   </ul>
                 )}

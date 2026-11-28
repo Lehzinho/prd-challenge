@@ -1,5 +1,5 @@
 // BR3 + BR4: which start times a client can pick. Pure, no DB.
-import { addDays, toInstant, weekdayOf, type LocalDate } from "@/lib/time";
+import { addDays, localDateOf, toInstant, weekdayOf, type LocalDate } from "@/lib/time";
 
 export type WeeklyWindow = { weekday: number; startMinute: number; endMinute: number };
 export type Interval = { startsAt: Date; endsAt: Date };
@@ -11,6 +11,19 @@ export const SESSION_LENGTHS = [60, 120, 180, 240] as const;
 /** Half-open overlap: touching intervals (9–12, 12–14) do not overlap. */
 export function overlaps(a: { start: number; end: number }, b: { start: number; end: number }): boolean {
   return a.start < b.end && b.start < a.end;
+}
+
+/** BR3/BR4 for one requested start: true only if it is one of the computed free slots. */
+export function isFreeSlot(input: {
+  windows: WeeklyWindow[];
+  blockedDates: LocalDate[];
+  busy: Interval[];
+  lengthMinutes: number;
+  startsAt: Date;
+  now: Date;
+}): boolean {
+  const [day] = computeSlots({ ...input, from: localDateOf(input.startsAt), days: 1 });
+  return day.slots.some((s) => s.startsAt.getTime() === input.startsAt.getTime());
 }
 
 export function computeSlots(input: {

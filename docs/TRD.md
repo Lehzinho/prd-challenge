@@ -40,7 +40,7 @@ Money is integer cents in BRL, shown as `R$` (P6). Instants are stored in UTC an
 | PhotographerProfile | userId (unique), bio, city, hourlyRateCents, sessionLengths (int[] minutes), icsToken (unique, added by spec 10) | 1–1 with a photographer |
 | AvailabilityRule | photographerId, weekday 0–6, startMinute, endMinute | Weekly windows (T5) |
 | BlockedDate | photographerId, date | Unique per photographer and date (T8) |
-| Booking | clientId, photographerId, startsAt, endsAt, location (≤200), note (≤500), clientPhone (E.164), status, cancelledBy?, hourlyRateCents, totalCents, depositCents, depositStatus, shareToken (unique) | Price snapshot (P7). No card data (C5) |
+| Booking | clientId, photographerId, startsAt, endsAt, location (≤200), note (≤500), clientPhone (E.164), status, cancelledBy?, hourlyRateCents, totalCents, depositCents, depositStatus, paymentRef (fake charge id), shareToken (unique) | Price snapshot (P7). No card data (C5) |
 | Review | bookingId (unique), rating 1–5, text? (≤500) | R1 |
 | OutboxMessage | recipientId, bookingId, channel (EMAIL, SMS), kind, to, subject?, body, dedupeKey (unique), createdAt | Stands in for email and SMS |
 
@@ -68,7 +68,7 @@ Test files are planned names; each spec confirms them.
 | ID | Rule | Enforced in | Test |
 |---|---|---|---|
 | BR1 | A new booking starts `PENDING` and holds its slot | `features/bookings/service.ts` | bookings unit, E2E |
-| BR2 | `PENDING` and `CONFIRMED` bookings of one photographer never overlap | DB exclusion constraint | concurrent-create test |
+| BR2 | `PENDING` and `CONFIRMED` bookings of one photographer never overlap | DB exclusion constraint `Booking_no_overlap` | `src/features/bookings/overlap.db-test.ts` (`npm run test:db`) |
 | BR3 | A slot is free when it is in the future, inside a weekly window, not on a blocked date and not overlapping (BR2). No notice or horizon limit | `features/availability/slots.ts` (pure) | slots unit |
 | BR4 | Starts on a 60-minute grid; length is one the photographer offers; the session fits inside one window | same | slots unit |
 | BR5 | total = hourly rate × hours; deposit = 30% (round half up); both copied onto the booking | `features/bookings/pricing.ts` (pure) | pricing unit |
@@ -116,7 +116,8 @@ No external calls, no API keys (C5).
 |---|---|---|
 | Request flow | Instant confirmation | DEV-1 |
 | Postgres exclusion constraint (`btree_gist`, half-open range, only `PENDING` and `CONFIRMED`), added in a raw SQL migration | Check then insert; serializable transaction | The database guarantees BR2 under concurrency. Prisma cannot declare it in the schema |
-| Booking insert and fake charge in one transaction: insert first, charge second, roll back on decline | Charge first | A slot conflict is found before any charge. A real gateway would need a different design |
+| Booking insert and fake charge in one transaction: per-photographer advisory lock, insert first, charge second, roll back on decline | Charge first | A slot conflict is found before any charge. The lock avoids a deadlock between two concurrent requests (insert vs `paymentRef` update). A real gateway would need a different design |
+| `Booking_valid_range` CHECK (`endsAt > startsAt`) next to the exclusion constraint | App check only | A zero or negative range never overlaps anything, so it would slip past BR2 |
 | Slots computed on request | Stored slot rows | No sync problem when availability changes |
 | Fixed UTC−03:00 conversion in one helper | Timezone library | TIME-1; Brazil has had no DST since 2019. No new dependency |
 | Reminder as a script | Cron or queue | Runs locally with no extra service |

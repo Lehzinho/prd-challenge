@@ -1,0 +1,63 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getCurrentUser } from "@/lib/dal";
+import { getBooking } from "@/features/bookings/service";
+import { depositLabel, statusLabel } from "@/features/bookings/labels";
+import { formatBRL } from "@/lib/money";
+import { formatDate, formatTime, localDateOf } from "@/lib/time";
+import { Card } from "@/components/ui/card";
+import { RespondButtons } from "@/components/respond-buttons";
+
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string }> };
+
+// Its client or its photographer only (can.viewBooking); anyone else gets a 404.
+export default async function BookingPage({ params, searchParams }: Props) {
+  const user = await getCurrentUser();
+  const { id } = await params;
+  const { new: isNew } = await searchParams;
+  const b = await getBooking(user, id);
+  if (!b) notFound();
+
+  return (
+    <section className="space-y-6">
+      {isNew && b.status === "PENDING" ? (
+        <Card>
+          <p role="status" className="font-semibold text-success">Request sent</p>
+          <p className="mt-1 text-sm">
+            Your deposit of {formatBRL(b.depositCents)} is paid. {b.photographer.name} will accept or decline your
+            request; if declined, you get a full refund.
+          </p>
+        </Card>
+      ) : null}
+      {/* Name the other party: the client sees the photographer, the photographer sees the client. */}
+      <h1 className="text-2xl font-semibold">
+        Booking with {user.role === "PHOTOGRAPHER" ? b.client.name : b.photographer.name}
+      </h1>
+      <Card>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+          <dt className="text-muted">Status</dt>
+          <dd><strong>{statusLabel[b.status]}</strong></dd>
+          <dt className="text-muted">When</dt>
+          <dd>{formatDate(localDateOf(b.startsAt))}, {formatTime(b.startsAt)}–{formatTime(b.endsAt)} (São Paulo time)</dd>
+          <dt className="text-muted">Client</dt>
+          <dd>{b.client.name} · {b.clientPhone}</dd>
+          <dt className="text-muted">Location</dt>
+          <dd>{b.location}</dd>
+          <dt className="text-muted">Note</dt>
+          <dd className="whitespace-pre-line">{b.note}</dd>
+          <dt className="text-muted">Total</dt>
+          <dd>{formatBRL(b.totalCents)}</dd>
+          <dt className="text-muted">Deposit (30%)</dt>
+          <dd>{formatBRL(b.depositCents)} {depositLabel[b.depositStatus]}</dd>
+        </dl>
+      </Card>
+      {b.canRespond ? (
+        <Card>
+          <h2 className="mb-2 font-semibold">Answer this request</h2>
+          <RespondButtons id={b.id} canAccept={b.canAccept} label={`${b.client.name}`} />
+        </Card>
+      ) : null}
+      <Link href={user.role === "CLIENT" ? "/bookings" : "/dashboard"} className="underline">Back</Link>
+    </section>
+  );
+}

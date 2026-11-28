@@ -74,6 +74,12 @@ Where the PRD was silent, unclear or contradicted itself, a call was made instea
 | A16 | How far ahead slots are shown (spec 02) | 7 days per page with previous/next week links, no end (TIME-2). Default length = shortest offered. | No horizon limit, page must stay small | Low |
 | A17 | Blocked dates in the past (spec 02) | Rejected; today is allowed. | Past blocks have no effect | Low |
 | A18 | City filter matching (spec 02) | Exact match on the city text the photographer saved; the filter's options are the distinct saved cities. "São Paulo" and "Sao Paulo" are different cities. | No geo data (B4); a select avoids typos on the client side | Same city spelled two ways appears twice |
+| A19 | Logged-out visitor clicks a free time (spec 03) | Goes to login, then to their role home; they pick the time again. No return-to link. | Time budget | One extra click for new clients |
+| A20 | Simulated card (spec 03) | `4242 4242 4242 4242` succeeds, `4000 0000 0000 0002` is declined, any other well-formed number succeeds. Only a fake charge reference is stored. | C5: demo without keys | Reviewer must read the hint on the form |
+| A21 | Card fields (spec 03) | Number 12–19 digits (spaces allowed), expiry `MM/YY` not in the past, CVC 3–4 digits. No Luhn check. | Shape only, it is fake | Low |
+| A22 | Client's `/bookings` sections (spec 03) | "Upcoming" = `PENDING`/`CONFIRMED` and not yet ended, soonest first. Everything else (declined, cancelled, ended, and a pending request whose time has passed) is under "Past and cancelled", newest first. | Mirrors D1/D3 on the client side | A stale pending request is less visible |
+| A23 | Phone format (spec 03) | Spaces, dashes and parentheses are ignored; then `+`, country code and 8–15 digits in total (E.164). | C3; people type `+55 (11) 98765-4321` | Rare valid numbers outside the range are rejected |
+| A24 | Declining a request (spec 04) | One confirm step ("Decline this request? The client gets a full refund."), no reason asked (L5). Accept has no confirm step. | Decline is final and refunds money; accept is the normal path | One extra click |
 
 The permission matrix is in `docs/TRD.md` §3.
 

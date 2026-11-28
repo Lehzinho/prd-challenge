@@ -1,6 +1,6 @@
 # Profile, availability, public list and profile
 
-Stage: 1 · Status: In Review (check, build, E2E pass) · Depends on: 01
+Stage: 1 · Status: Done (commit 1db7bd4) · Depends on: 01
 Source: PRD §3, §4 step 1, §5 (weekly hours, blocked dates); TRD §3, §4, BR3, BR4, BR9, BR11; ASSUMPTIONS A1, A2, B1–B4, P6, Q-T3, T5, T8, TIME-1, TIME-2, A14–A18
 
 ## Behavior

@@ -9,6 +9,12 @@ export const can = {
   usePhotographerArea: (a: Actor) => a.role === "PHOTOGRAPHER",
   // Profile, weekly windows and blocked dates: own only (TRD §3).
   editSchedule: (a: Actor, ownerId: string) => a.role === "PHOTOGRAPHER" && a.id === ownerId,
+  createBooking: (a: Actor) => a.role === "CLIENT",
+  // Accept / decline: the photographer who received the request (TRD §3, spec 04).
+  respondToBooking: (a: Actor, b: { photographerId: string }) => a.role === "PHOTOGRAPHER" && b.photographerId === a.id,
+  // View in app: the booking's client or its photographer (TRD §3).
+  viewBooking: (a: Actor, b: { clientId: string; photographerId: string }) =>
+    (a.role === "CLIENT" && b.clientId === a.id) || (a.role === "PHOTOGRAPHER" && b.photographerId === a.id),
 };
 
 // Where each role lands after login/signup, and where a wrong-role visit is sent (ASSUMPTIONS A11).

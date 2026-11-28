@@ -32,7 +32,7 @@ docker compose up -d db          # or any local Postgres matching DATABASE_URL
 npm run db:migrate && npm run db:seed
 npm run dev
 ```
-Checks: `npm run check` (typecheck + lint + unit tests) · E2E: `npm run build && npm run test:e2e`
+Checks: `npm run check` (typecheck + lint + unit tests) · DB constraint tests: `npm run test:db` (needs the local DB) · E2E: `npm run build && npm run test:e2e` (cleans up the bookings and users it creates)
 </details>
 
 ---

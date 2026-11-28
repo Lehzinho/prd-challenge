@@ -23,6 +23,50 @@ model User {
   profile           PhotographerProfile?
   availabilityRules AvailabilityRule[]
   blockedDates      BlockedDate[]
+  bookingsMade      Booking[]           @relation("BookingClient")
+  bookingsReceived  Booking[]           @relation("BookingPhotographer")
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  DECLINED
+  CANCELLED
+  COMPLETED // derived on read (L3); never written
+}
+
+enum DepositStatus {
+  PAID
+  REFUNDED
+  FORFEITED
+}
+
+// BR2: PENDING and CONFIRMED bookings of one photographer never overlap. Enforced by the
+// exclusion constraint "Booking_no_overlap" added in raw SQL (migration 20261128122000_booking).
+model Booking {
+  id              String        @id @default(cuid())
+  clientId        String
+  client          User          @relation("BookingClient", fields: [clientId], references: [id])
+  photographerId  String
+  photographer    User          @relation("BookingPhotographer", fields: [photographerId], references: [id])
+  startsAt        DateTime
+  endsAt          DateTime
+  location        String
+  note            String
+  clientPhone     String // E.164 (C3)
+  status          BookingStatus @default(PENDING)
+  cancelledBy     Role?
+  hourlyRateCents Int // snapshot (P7)
+  totalCents      Int
+  depositCents    Int
+  depositStatus   DepositStatus
+  paymentRef      String // fake charge id (C5); no card data
+  shareToken      String        @unique // spec 07
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([photographerId, startsAt])
+  @@index([clientId, startsAt])
 }
 
 // Photographer only. Created on first save of /dashboard/profile (spec 02).

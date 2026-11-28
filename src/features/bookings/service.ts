@@ -1,0 +1,247 @@
+import "server-only";
+import { randomBytes } from "node:crypto";
+import { db } from "@/lib/db";
+import { can, ForbiddenError } from "@/lib/permissions";
+import type { CurrentUser } from "@/lib/dal";
+import { addDays, dbToLocalDate, localDateOf, localDateToDb, toInstant } from "@/lib/time";
+import { isFreeSlot, type Interval } from "@/features/availability/slots";
+import { fakePaymentGateway, type PaymentGateway } from "./payment";
+import { priceFor } from "./pricing";
+import type { BookingInput } from "./schema";
+import { respondTransition, transitionErrorMessage, type RespondAction } from "./transitions";
+
+export class NotBookableError extends Error {
+  constructor() {
+    super("This time is no longer available. Please pick another time.");
+    this.name = "NotBookableError";
+  }
+}
+export class SlotTakenError extends Error {
+  constructor() {
+    super("Sorry, someone just requested this time. Please pick another time.");
+    this.name = "SlotTakenError";
+  }
+}
+export class PaymentDeclinedError extends Error {
+  constructor() {
+    super("Your card was declined. Nothing was charged.");
+    this.name = "PaymentDeclinedError";
+  }
+}
+
+import { HOLDING_STATUSES } from "./status";
+export { HOLDING_STATUSES };
+
+const H48_MS = 48 * 60 * 60 * 1000;
+
+/** True if the DB rejected the insert because of the exclusion constraint (BR2). */
+export function isOverlapViolation(e: unknown): boolean {
+  const text = e instanceof Error ? e.message : String(e);
+  return text.includes("Booking_no_overlap") || text.includes("23P01");
+}
+
+/** Start and end of every slot-holding booking of a photographer in [from, to). Nothing else (BR11). */
+export async function getBusyIntervals(photographerId: string, from: Date, to: Date): Promise<Interval[]> {
+  return db.booking.findMany({
+    where: { photographerId, status: { in: [...HOLDING_STATUSES] }, startsAt: { lt: to }, endsAt: { gt: from } },
+    select: { startsAt: true, endsAt: true },
+  });
+}
+
+/**
+ * Loads what a booking at `startsAt` for `lengthMinutes` needs and re-checks BR3/BR4 + busy.
+ * Throws NotBookableError if the photographer is not listed, the length is not offered or the slot is not free.
+ */
+async function loadBookableSlot(photographerId: string, startsAt: Date, lengthMinutes: number, now: Date) {
+  const date = localDateOf(startsAt);
+  const p = await db.user.findFirst({
+    where: { id: photographerId, role: "PHOTOGRAPHER", availabilityRules: { some: {} }, profile: { is: { sessionLengths: { isEmpty: false } } } },
+    select: {
+      id: true,
+      name: true,
+      profile: { select: { hourlyRateCents: true, sessionLengths: true } },
+      availabilityRules: { select: { weekday: true, startMinute: true, endMinute: true } },
+      blockedDates: { where: { date: localDateToDb(date) }, select: { date: true } },
+    },
+  });
+  if (!p?.profile || !p.profile.sessionLengths.includes(lengthMinutes)) throw new NotBookableError();
+
+  const busy = await getBusyIntervals(p.id, toInstant(date, 0), toInstant(addDays(date, 1), 0));
+  const free = isFreeSlot({
+    windows: p.availabilityRules,
+    blockedDates: p.blockedDates.map((b) => dbToLocalDate(b.date)),
+    busy,
+    lengthMinutes,
+    startsAt,
+    now,
+  });
+  if (!free) throw new NotBookableError();
+
+  const endsAt = new Date(startsAt.getTime() + lengthMinutes * 60_000);
+  return {
+    photographer: { id: p.id, name: p.name },
+    startsAt,
+    endsAt,
+    lengthMinutes,
+    price: priceFor(p.profile.hourlyRateCents, lengthMinutes),
+    within48h: startsAt.getTime() - now.getTime() < H48_MS, // P4 warning
+  };
+}
+
+/** For the book page: price and details, or null if the slot cannot be booked. */
+export async function getBookingQuote(photographerId: string, startsAt: Date, lengthMinutes: number, now = new Date()) {
+  try {
+    return await loadBookableSlot(photographerId, startsAt, lengthMinutes, now);
+  } catch (e) {
+    if (e instanceof NotBookableError) return null;
+    throw e;
+  }
+}
+
+/**
+ * BR1 + BR2 + BR5 + BR6: creates a PENDING booking and charges the 30% deposit, in one transaction.
+ * Insert first (the DB refuses an overlap before anything is charged), then charge; a declined
+ * card throws and rolls the insert back. Card data is never stored.
+ */
+export async function createBooking(
+  user: CurrentUser,
+  input: BookingInput,
+  gateway: PaymentGateway = fakePaymentGateway,
+  now = new Date(),
+) {
+  if (!can.createBooking(user)) throw new ForbiddenError();
+  const slot = await loadBookableSlot(input.photographerId, input.startsAt, input.lengthMinutes, now);
+
+  try {
+    return await db.$transaction(async (tx) => {
+      // One booking transaction per photographer at a time. Without it, two concurrent requests
+      // deadlock: B's insert waits on A's row (exclusion check) while A's paymentRef update re-checks
+      // against B's row. With the lock, B waits, then hits a clean "Booking_no_overlap" (SlotTakenError).
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${slot.photographer.id}))`;
+      const booking = await tx.booking.create({
+        data: {
+          clientId: user.id,
+          photographerId: slot.photographer.id,
+          startsAt: slot.startsAt,
+          endsAt: slot.endsAt,
+          location: input.location,
+          note: input.note,
+          clientPhone: input.clientPhone,
+          status: "PENDING",
+          hourlyRateCents: slot.price.hourlyRateCents,
+          totalCents: slot.price.totalCents,
+          depositCents: slot.price.depositCents,
+          depositStatus: "PAID",
+          paymentRef: "pending",
+          shareToken: randomBytes(24).toString("base64url"), // ≥128 bits (TRD §8), used by spec 07
+        },
+        select: { id: true },
+      });
+      const charge = await gateway.charge({ amountCents: slot.price.depositCents, cardNumber: input.cardNumber });
+      if (!charge.ok) throw new PaymentDeclinedError();
+      await tx.booking.update({ where: { id: booking.id }, data: { paymentRef: charge.chargeId }, select: { id: true } });
+      return booking;
+    });
+  } catch (e) {
+    if (isOverlapViolation(e)) throw new SlotTakenError();
+    throw e;
+  }
+}
+
+const listFields = {
+  id: true,
+  startsAt: true,
+  endsAt: true,
+  status: true,
+  depositCents: true,
+  depositStatus: true,
+  photographer: { select: { name: true } },
+} as const;
+
+// A22: upcoming = holding status and not yet ended, soonest first; everything else newest first.
+export async function listMyBookings(user: CurrentUser, now = new Date()) {
+  if (!can.useClientArea(user)) throw new ForbiddenError();
+  const rows = await db.booking.findMany({ where: { clientId: user.id }, orderBy: { startsAt: "asc" }, select: listFields });
+  const isUpcoming = (b: (typeof rows)[number]) =>
+    (HOLDING_STATUSES as readonly string[]).includes(b.status) && b.endsAt > now;
+  return {
+    upcoming: rows.filter(isUpcoming),
+    other: rows.filter((b) => !isUpcoming(b)).reverse(), // newest first
+  };
+}
+
+/** One booking for its client or photographer; null otherwise (no hint that it exists). */
+export async function getBooking(user: CurrentUser, id: string) {
+  const b = await db.booking.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      clientId: true,
+      photographerId: true,
+      startsAt: true,
+      endsAt: true,
+      location: true,
+      note: true,
+      clientPhone: true,
+      status: true,
+      totalCents: true,
+      depositCents: true,
+      depositStatus: true,
+      client: { select: { name: true } },
+      photographer: { select: { name: true } },
+    },
+  });
+  if (!b || !can.viewBooking(user, b)) return null;
+  // Spec 04: the photographer may answer a PENDING request; accept only before the start (Q-EXP).
+  const canRespond = b.status === "PENDING" && can.respondToBooking(user, b);
+  return { ...b, canRespond, canAccept: canRespond && b.startsAt > new Date() };
+}
+
+// ---- Spec 04: photographer answers a request ----
+
+/** Expected business refusal; the message is shown to the user. */
+export class BookingConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "BookingConflictError";
+  }
+}
+
+/** Own PENDING requests, soonest first, for the dashboard "Requests" section. */
+export async function listRequests(user: CurrentUser, now = new Date()) {
+  if (!can.usePhotographerArea(user)) throw new ForbiddenError();
+  const rows = await db.booking.findMany({
+    where: { photographerId: user.id, status: "PENDING" },
+    orderBy: { startsAt: "asc" },
+    select: {
+      id: true,
+      startsAt: true,
+      endsAt: true,
+      location: true,
+      note: true,
+      depositCents: true,
+      client: { select: { name: true } },
+    },
+  });
+  return rows.map((r) => ({ ...r, canAccept: r.startsAt > now })); // Q-EXP
+}
+
+/**
+ * Accept or decline (BR8): the transition is decided by respondTransition, then written with a
+ * conditional update (still PENDING, still this photographer's), so a stale tab or double click
+ * cannot overwrite a newer state.
+ */
+export async function respondToBooking(user: CurrentUser, id: string, action: RespondAction, now = new Date()) {
+  const b = await db.booking.findUnique({ where: { id }, select: { photographerId: true, status: true, startsAt: true } });
+  if (!b || !can.respondToBooking(user, b)) throw new ForbiddenError();
+
+  const next = respondTransition(b, action, now);
+  if (typeof next === "string") throw new BookingConflictError(transitionErrorMessage[next]);
+
+  const { count } = await db.booking.updateMany({
+    where: { id, photographerId: user.id, status: "PENDING", ...(action === "accept" ? { startsAt: { gt: now } } : {}) },
+    data: next,
+  });
+  if (count === 0) throw new BookingConflictError(transitionErrorMessage["not-pending"]);
+  return next;
+}
