@@ -35,11 +35,12 @@ Build order approved in `ASSUMPTIONS.md` (BUILD). Numbers = build order = scope-
 
 ### Stage 2 — Running the schedule
 - [x] 4. `docs/specs/stage-2/04-accept-decline.md` — Status: Done (commit 6cc6f02)
-- [ ] 5. `docs/specs/stage-2/05-cancel-and-refund.md` — Status: In Review
-- [ ] 6. `docs/specs/stage-2/06-dashboard-and-history.md` — Status: not written
+- [x] 5. `docs/specs/stage-2/05-cancel-and-refund.md` — Status: Done (commit 48b4e2c)
+- [ ] 6. `docs/specs/stage-2/06-dashboard-and-history.md` — Status: In Review
 
 ### Stage 3 — Sharing and notifications
 - [ ] 7. `docs/specs/stage-3/07-share-page.md` — Status: not written
+  - Note (user): add the share route to the public list in `src/proxy.ts` and test it logged out.
 - [ ] 8. `docs/specs/stage-3/08-outbox-and-reminders.md` — Status: not written (email + SMS rows, reminder script)
 
 ### Stage 4 — Extras (only if time is left)

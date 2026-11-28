@@ -10,6 +10,7 @@ import { priceFor } from "./pricing";
 import type { BookingInput, CancelExpectation } from "./schema";
 import { respondTransition, transitionErrorMessage, type RespondAction } from "./transitions";
 import { cancelOutcome, cancelRefusalMessage } from "./refund";
+import { calendarDays, displayStatus, partitionDashboard } from "./dashboard";
 
 export class NotBookableError extends Error {
   constructor() {
@@ -162,7 +163,8 @@ const listFields = {
 // A22: upcoming = holding status and not yet ended, soonest first; everything else newest first.
 export async function listMyBookings(user: CurrentUser, now = new Date()) {
   if (!can.useClientArea(user)) throw new ForbiddenError();
-  const rows = await db.booking.findMany({ where: { clientId: user.id }, orderBy: { startsAt: "asc" }, select: listFields });
+  const found = await db.booking.findMany({ where: { clientId: user.id }, orderBy: { startsAt: "asc" }, select: listFields });
+  const rows = found.map((b) => ({ ...b, shownStatus: displayStatus(b.status, b.endsAt, now) })); // A27
   const isUpcoming = (b: (typeof rows)[number]) =>
     (HOLDING_STATUSES as readonly string[]).includes(b.status) && b.endsAt > now;
   return {
@@ -202,7 +204,8 @@ export async function getBooking(user: CurrentUser, id: string) {
       : { expectedStatus: b.status, expectedDeposit: preview.depositStatus };
   // Spec 04: the photographer may answer a PENDING request; accept only before the start (Q-EXP).
   const canRespond = b.status === "PENDING" && can.respondToBooking(user, b);
-  return { ...b, canRespond, canAccept: canRespond && b.startsAt > new Date(), cancelPreview };
+  const shownStatus = displayStatus(b.status, b.endsAt, new Date()); // A27
+  return { ...b, shownStatus, canRespond, canAccept: canRespond && b.startsAt > new Date(), cancelPreview };
 }
 
 // ---- Spec 04: photographer answers a request ----
@@ -213,25 +216,6 @@ export class BookingConflictError extends Error {
     super(message);
     this.name = "BookingConflictError";
   }
-}
-
-/** Own PENDING requests, soonest first, for the dashboard "Requests" section. */
-export async function listRequests(user: CurrentUser, now = new Date()) {
-  if (!can.usePhotographerArea(user)) throw new ForbiddenError();
-  const rows = await db.booking.findMany({
-    where: { photographerId: user.id, status: "PENDING" },
-    orderBy: { startsAt: "asc" },
-    select: {
-      id: true,
-      startsAt: true,
-      endsAt: true,
-      location: true,
-      note: true,
-      depositCents: true,
-      client: { select: { name: true } },
-    },
-  });
-  return rows.map((r) => ({ ...r, canAccept: r.startsAt > now })); // Q-EXP
 }
 
 /**
@@ -285,4 +269,44 @@ export async function cancelBooking(user: CurrentUser, id: string, expected: Can
   });
   if (count === 0) throw new BookingConflictError(CANCEL_CHANGED);
   return outcome;
+}
+
+// ---- Spec 06: dashboard ----
+
+/**
+ * Spec 06 (+ Requests from spec 04): ONE query for the photographer's bookings (explicit select),
+ * split in code by the pure helpers in dashboard.ts.
+ */
+export async function getDashboard(user: CurrentUser, requestedMonth?: string, now = new Date()) {
+  if (!can.usePhotographerArea(user)) throw new ForbiddenError();
+  const month = requestedMonth ?? localDateOf(now).slice(0, 7);
+  const rows = await db.booking.findMany({
+    where: { photographerId: user.id },
+    select: {
+      id: true,
+      status: true,
+      startsAt: true,
+      endsAt: true,
+      location: true,
+      note: true,
+      depositCents: true,
+      depositStatus: true,
+      client: { select: { name: true } },
+    },
+  });
+  const requests = rows
+    .filter((r) => r.status === "PENDING")
+    .sort((x, y) => x.startsAt.getTime() - y.startsAt.getTime())
+    .map((r) => ({ ...r, canAccept: r.startsAt > now })); // Q-EXP
+  // History is capped at 100 in memory (A26): fine at MVP scale; a real app would page in the query.
+  const { upcoming, history } = partitionDashboard(rows, now);
+  const shown = rows.map((r) => ({ ...r, shownStatus: displayStatus(r.status, r.endsAt, now) })); // A27
+  return {
+    requests,
+    upcoming,
+    history: history.map((h) => ({ ...h, shownStatus: displayStatus(h.status, h.endsAt, now) })),
+    calendar: calendarDays(shown, month),
+    month,
+    today: localDateOf(now),
+  };
 }

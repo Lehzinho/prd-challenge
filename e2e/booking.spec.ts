@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { E2E_LOCATION } from "./cleanup";
 import { addDays, localDateOf } from "../src/lib/time";
+import { shiftMonth } from "../src/features/bookings/dashboard";
 
 // Specs 03 + 04. Needs a seeded DB. Books Ana's next free slot at E2E_LOCATION; e2e/cleanup.ts
 // deletes those bookings before and after the run, so the demo data stays as seeded.
@@ -62,14 +63,27 @@ async function carlaRequestsASession(page: Page, daysAhead = 0) {
   return { bookingPath, ...slot };
 }
 
+const requestsList = (page: Page) => page.getByRole("list", { name: "Booking requests" });
+
 /** Ana opens her dashboard and finds the request by its link. */
 async function anaFindsRequest(page: Page, bookingPath: string) {
   await login(page, "ana@demo.test");
   await expect(page).toHaveURL(/\/dashboard$/);
-  const request = page.getByRole("listitem").filter({ has: page.locator(`a[href="${bookingPath}"]`) });
+  const request = requestsList(page).getByRole("listitem").filter({ has: page.locator(`a[href="${bookingPath}"]`) });
   await expect(request).toContainText("Carla Mendes");
   await expect(request).toContainText(E2E_LOCATION);
   return request;
+}
+
+/** Spec 06: how many times a booking link appears in Ana's calendar this month and next. */
+async function calendarHits(page: Page, bookingPath: string) {
+  const month = localDateOf(new Date()).slice(0, 7);
+  let hits = 0;
+  for (const m of [month, shiftMonth(month, 1)]) {
+    await page.goto(`/dashboard?month=${m}`);
+    hits += await page.locator(`table[aria-label^="Calendar"] a[href="${bookingPath}"]`).count();
+  }
+  return hits;
 }
 
 // Final main flow (user's request): book → accept → confirmed. Spec 03 AC5 + spec 04 AC6.
@@ -81,7 +95,8 @@ test("client books, photographer accepts, client sees it confirmed", async ({ pa
 
   const request = await anaFindsRequest(page, bookingPath);
   await request.getByRole("button", { name: /^Accept / }).click();
-  await expect(page.locator(`a[href="${bookingPath}"]`)).toHaveCount(0); // left Requests
+  await expect(page.getByRole("list", { name: "Upcoming sessions" }).locator(`a[href="${bookingPath}"]`)).toBeVisible(); // spec 06
+  expect(await calendarHits(page, bookingPath)).toBe(1); // spec 06: on the calendar, once
   await page.goto(bookingPath);
   await expect(page.getByRole("heading", { name: "Booking with Carla Mendes" })).toBeVisible(); // other party
   await expect(page.getByText("Confirmed", { exact: true })).toBeVisible();
@@ -102,7 +117,8 @@ test("photographer declines: client sees Declined with a full refund", async ({ 
   const request = await anaFindsRequest(page, bookingPath);
   await request.getByRole("button", { name: /^Decline / }).click();
   await request.getByRole("button", { name: /^Confirm decline / }).click();
-  await expect(page.locator(`a[href="${bookingPath}"]`)).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Booking history" }).locator(`a[href="${bookingPath}"]`)).toContainText("Declined"); // spec 06
+  expect(await calendarHits(page, bookingPath)).toBe(0); // spec 06: declined is not on the calendar
   await logout(page);
 
   await login(page, "carla@demo.test");
@@ -135,7 +151,7 @@ test("client cancels a confirmed session a week ahead and gets the deposit back"
   await logout(page);
   const request = await anaFindsRequest(page, bookingPath);
   await request.getByRole("button", { name: /^Accept / }).click();
-  await expect(page.locator(`a[href="${bookingPath}"]`)).toHaveCount(0);
+  await expect(requestsList(page).locator(`a[href="${bookingPath}"]`)).toHaveCount(0); // left Requests
   await logout(page);
 
   await login(page, "carla@demo.test");

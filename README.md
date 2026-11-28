@@ -19,6 +19,7 @@ Demo accounts (seeded automatically):
 | Client | carla@demo.test | demo1234 |
 | Client | diego@demo.test | demo1234 |
 
+The seed also creates bookings in every status for Ana (pending request, confirmed upcoming, completed, cancelled, declined), so both dashboards have data on first run.
 You can also create your own account at `/signup` and choose a role.
 Upgrading a local database created before 2026-11-28 (ASSUMPTIONS A13): run `npm run db:reset`, or with Docker `docker compose down -v` before `docker compose up --build`. Both delete local data.
 

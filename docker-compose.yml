@@ -1,5 +1,5 @@
 # One command: docker compose up --build
-# App on http://localhost:3000, demo logins in README.
+# App on http://localhost:3010, demo logins in README.
 services:
   db:
     image: postgres:16-alpine

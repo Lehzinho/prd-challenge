@@ -81,6 +81,8 @@ Where the PRD was silent, unclear or contradicted itself, a call was made instea
 | A23 | Phone format (spec 03) | Spaces, dashes and parentheses are ignored; then `+`, country code and 8–15 digits in total (E.164). | C3; people type `+55 (11) 98765-4321` | Rare valid numbers outside the range are rejected |
 | A24 | Declining a request (spec 04) | One confirm step ("Decline this request? The client gets a full refund."), no reason asked (L5). Accept has no confirm step. | Decline is final and refunds money; accept is the normal path | One extra click |
 | A25 | Cancelling (spec 05) | The cancel button first shows whether the deposit will be refunded and the amount (to the photographer: "The client gets a full refund"), then asks to confirm. That preview is binding: if the status or the refund outcome changed before confirming, nothing happens and the user reviews again. A photographer answers a pending request with decline, not cancel. | Money outcome must be clear before acting (P1) | One extra click |
+| A26 | Calendar layout (spec 06) | Month grid, Sunday first, one month per page with previous/next. Shows pending and confirmed sessions; pending labelled "Pending". History shows the latest 100. An invalid `?month=` (not `YYYY-MM`, or year 9000+, which breaks date maths) silently shows the current month. | D2; simplest readable calendar | Week view or more history may be expected |
+| A27 | "Completed" (spec 06) | A confirmed session whose end has passed is shown as Completed to both sides; the stored status stays `CONFIRMED` (L3). | No scheduler needed | A no-show still shows as Completed (L4) |
 
 The permission matrix is in `docs/TRD.md` §3.
 

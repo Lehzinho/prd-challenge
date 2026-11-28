@@ -47,7 +47,7 @@ export default async function BookingPage({ params, searchParams }: Props) {
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
           <dt className="text-muted">Status</dt>
           <dd>
-            <strong>{statusLabel[b.status]}</strong>
+            <strong>{statusLabel[b.shownStatus]}</strong>
             {b.status === "CANCELLED" && b.cancelledBy ? ` by the ${b.cancelledBy === "CLIENT" ? "client" : "photographer"}` : ""}
           </dd>
           <dt className="text-muted">When</dt>

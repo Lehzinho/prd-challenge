@@ -1,6 +1,6 @@
 # Cancel a booking and the 48-hour refund rule
 
-Stage: 2 · Status: In Review (check, test:db, build, E2E pass; reviewer READY after fixes) · Depends on: 04
+Stage: 2 · Status: Done (commit 48b4e2c) · Depends on: 04
 Source: PRD §3 (client cancels own bookings), §6; TRD §3, §4 (transitions), BR7, BR8; ASSUMPTIONS C8, P1, P2, P3, P4, Q-EXP, L10, A25
 
 ## Rule (BR7)

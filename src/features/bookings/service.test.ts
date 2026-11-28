@@ -19,6 +19,7 @@ const {
   respondToBooking,
   BookingConflictError,
   cancelBooking,
+  getDashboard,
 } = await import("./service");
 const { ForbiddenError } = await import("@/lib/permissions");
 
@@ -246,5 +247,22 @@ describe("cancelBooking (spec 05)", () => {
     db.booking.findUnique.mockResolvedValue(row("PENDING", 72));
     db.booking.updateMany.mockResolvedValue({ count: 0 });
     await expect(cancelBooking(carla, "b1", saw("PENDING", "REFUNDED"), now)).rejects.toThrow("changed since you opened it");
+  });
+});
+
+describe("getDashboard (spec 06): own bookings only, no phone", () => {
+  it("queries only the photographer's bookings and never selects the client phone", async () => {
+    db.booking.findMany.mockResolvedValue([]);
+    const anaUser = { id: "ana", email: "ana@demo.test", name: "Ana", role: "PHOTOGRAPHER" as const };
+    await getDashboard(anaUser, "2026-12", now);
+    const args = db.booking.findMany.mock.calls[0][0];
+    expect(args.where).toEqual({ photographerId: "ana" });
+    expect(args.select).not.toHaveProperty("clientPhone");
+    expect(args.select.client).toEqual({ select: { name: true } });
+  });
+
+  it("a client cannot open it", async () => {
+    await expect(getDashboard(carla, "2026-12", now)).rejects.toBeInstanceOf(ForbiddenError);
+    expect(db.booking.findMany).not.toHaveBeenCalled();
   });
 });

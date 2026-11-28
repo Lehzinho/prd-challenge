@@ -19,7 +19,7 @@ function BookingList({ rows, empty }: { rows: Row[]; empty: string }) {
               {formatDate(localDateOf(b.startsAt))}, {formatTime(b.startsAt)}–{formatTime(b.endsAt)} · {b.photographer.name}
             </span>
             <span className="text-sm">
-              <strong>{statusLabel[b.status]}</strong> · deposit {formatBRL(b.depositCents)} {depositLabel[b.depositStatus]}
+              <strong>{statusLabel[b.shownStatus]}</strong> · deposit {formatBRL(b.depositCents)} {depositLabel[b.depositStatus]}
             </span>
           </Link>
         </li>
