@@ -111,7 +111,7 @@ The permission matrix is in `docs/TRD.md` §3.
 |---|---|---|---|---|
 | Q-T3 | "60-minute slots" vs §3 "session lengths offered" | Start times on a 60-minute grid. Photographer offers any of 60, 120, 180, 240 minutes; client picks one. | Keeps a PRD requirement | If every session is 60 min, the length picker goes away |
 | Q-EXP | No auto-expiry: a `PENDING` booking can pass its start time with the deposit held (P1 only allows cancel before start) | After start, accept is blocked. Client may still cancel a `PENDING` booking with full refund; photographer may still decline. It stays in "Requests" marked overdue until then. | No money is trapped, no scheduler | Stale requests linger |
-| N4 | SMS reminders (§8) are not in the build order | The reminder script also writes one SMS row to the outbox for the client. Consent line next to the phone field. | Cheap with C5. Without it, SMS is cut and the phone (hidden by DEV-2) has no use. | A required PRD item is missing |
+| N4 | SMS reminders (§8) are not in the build order | The reminder script also writes one SMS row to the outbox for the client. A notice next to the phone field says it is used for a text reminder (a notice, not an opt-in checkbox). | Cheap with C5. Without it, SMS is cut and the phone (hidden by DEV-2) has no use. | A required PRD item is missing |
 | N3 | Reminder rules | `npm run reminders`, run by hand. Confirmed bookings starting within 24h; once per booking and recipient; none if booked less than 24h ahead. | No scheduler needed | No automatic reminders |
 | P6 | Currency and rounding | BRL. Stored as integer cents, shown as `R$` (`Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })`, e.g. R$ 1.234,50). Deposit rounds half up to the cent. | One market, matches TIME-1 | Currency rework |
 | N5 | Who sees the outbox | Each logged-in user sees only messages addressed to their account. | It holds personal data | Demo needs two logins to see both sides |
@@ -133,12 +133,12 @@ The permission matrix is in `docs/TRD.md` §3.
 | T5 | Windows per day, overnight work | Several non-overlapping ranges per day, on whole hours; none cross midnight. | Simple model | Night events cannot be booked |
 | T6 | Travel time between locations | No buffer. | Not in the PRD | Impossible back-to-back sessions |
 | T8 | Blocking dates | Whole days only. | §5 says dates | No partial-day block |
-| T9 | Blocking or changing hours over existing bookings | Existing bookings unchanged; show a warning. | A silent cancel would trigger refunds | Photographer must cancel by hand |
+| T9 | Blocking or changing hours over existing bookings | Existing bookings unchanged. The warning first planned here was **not built** (see Left out). | A silent cancel would trigger refunds | Photographer must cancel by hand, and is not warned |
 | T10 | Profile or session length edits | Existing bookings unchanged. | Same as P7 | Low |
 | R1 | Review rules | 1–5 stars, optional text up to 500 characters, one per booking, no edit, delete or reply. Profile shows first name and average. | "Short review" | No moderation |
 | S1 | Direction of calendar sync | One-way. Private tokenized ICS feed per photographer, confirmed bookings only, plus `.ics` download for the demo. A hosted calendar service cannot reach `localhost`. | One standard format for Google and Apple | High if two-way sync is meant |
 | R2 | Demo data | 2 photographers, 2 clients, bookings in each status including past ones, dates relative to the seed run; credentials in README. | "Try both roles without extra setup" | Reviews and history cannot be shown |
-| Q1 | "Fast", "any device" | Responsive from 360px, current browsers, no formal performance target. | Not measurable as written | Subjective rejection |
+| Q1 | "Fast", "any device" | Responsive Tailwind layout aimed at 360px and up, current browsers, no formal performance target. **Not tested on devices or measured.** | Not measurable as written | Subjective rejection |
 
 ## Left out (on purpose)
 
@@ -157,8 +157,13 @@ The permission matrix is in `docs/TRD.md` §3.
 | Travel buffer, partial-day blocks, overnight windows | Simple availability model (T5, T6, T8) |
 | Review edit, delete, reply and moderation | No admin (R1) |
 | Automatic reminder scheduling | Reminders run as a script (N3) |
+| Warning when blocking a date or changing hours over existing bookings | Time budget (T9); existing bookings are left unchanged |
+| SMS opt-in checkbox | Notice only (N4); SMS is simulated |
+| Return to the chosen time after logging in | Time budget (A19) |
+| Real HTTP 404 on unknown photographer / foreign booking pages | Known soft-404 (status 200 with the not-found page) caused by group `loading.tsx`; share page and ICS feed do return 404 |
+| Device testing, performance measurement, screen-reader pass | Time budget (Q1) |
 
-Anything dropped for lack of time gets added here before submission.
+All ten planned features (BUILD) were built; nothing else was dropped for lack of time.
 
 ## Questions I would ask the client
 - [ ] Instant confirmation, or photographer accept/decline? (we chose accept/decline, DEV-1)
@@ -172,3 +177,6 @@ Anything dropped for lack of time gets added here before submission.
 - [ ] Is a one-way calendar feed enough, or must external events block availability?
 - [ ] Which session lengths are expected, and is travel time between sessions needed?
 - [ ] Which features may be cut if time runs out?
+- [ ] Is the deposit 30% of hourly rate × hours only, or are travel fees or other costs included? (P5)
+- [ ] Should reviews be public, and does anyone need to moderate or remove them? (R1, A8)
+- [ ] Should the calendar sync also block Lenslink slots from the photographer's own Google/Apple events? (S1)
