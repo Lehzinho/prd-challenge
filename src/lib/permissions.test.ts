@@ -16,6 +16,12 @@ describe("role areas (spec 01)", () => {
     expect(can.usePhotographerArea(client)).toBe(false);
   });
 
+  it("a photographer edits only their own schedule; clients never (spec 02 AC7)", () => {
+    expect(can.editSchedule(photographer, "p1")).toBe(true);
+    expect(can.editSchedule(photographer, "p2")).toBe(false);
+    expect(can.editSchedule(client, "c1")).toBe(false);
+  });
+
   it("each role lands on its own home, which is also where a wrong-role visit goes", () => {
     expect(roleHome("CLIENT")).toBe("/bookings");
     expect(roleHome("PHOTOGRAPHER")).toBe("/dashboard");

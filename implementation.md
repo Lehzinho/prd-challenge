@@ -24,9 +24,14 @@
 Build order approved in `ASSUMPTIONS.md` (BUILD). Numbers = build order = scope-cut order: cut from the end. One spec per step, written just before it is built.
 
 ### Stage 1 — Accounts and the booking request
-- [ ] 1. `docs/specs/stage-1/01-auth-and-seed.md` — Status: Ready for review (replaces the `tasks` example slice)
-- [ ] 2. `docs/specs/stage-1/02-profile-and-availability.md` — Status: not written (includes public list and profile)
+- [x] 1. `docs/specs/stage-1/01-auth-and-seed.md` — Status: Done (commit 75e0037)
+- [ ] 2. `docs/specs/stage-1/02-profile-and-availability.md` — Status: In Review (includes public list and profile)
 - [ ] 3. `docs/specs/stage-1/03-booking.md` — Status: not written
+
+**Required tests (user, 2026-11-28):**
+- Spec 03 (booking): unit tests for no double booking (BR2, overlap/concurrency) and deposit math (BR5: 30%, rounding, cents).
+- Spec 05 (cancel): unit tests for the 48-hour boundary (BR7: exactly 48h refundable, 47h59 forfeited, pending always refunded).
+- Final E2E (replaces spec-level main flows once spec 04 lands): client books → photographer accepts → client sees booking confirmed.
 
 ### Stage 2 — Running the schedule
 - [ ] 4. `docs/specs/stage-2/04-accept-decline.md` — Status: not written

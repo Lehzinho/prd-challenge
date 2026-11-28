@@ -19,4 +19,43 @@ model User {
   passwordHash String
   role         Role // fixed at signup, never updated (BR15)
   createdAt    DateTime @default(now())
+
+  profile           PhotographerProfile?
+  availabilityRules AvailabilityRule[]
+  blockedDates      BlockedDate[]
+}
+
+// Photographer only. Created on first save of /dashboard/profile (spec 02).
+model PhotographerProfile {
+  id              String @id @default(cuid())
+  userId          String @unique
+  user            User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio             String
+  city            String
+  hourlyRateCents Int // BRL cents (P6)
+  sessionLengths  Int[] // minutes, subset of 60/120/180/240 (Q-T3)
+
+  @@index([city])
+}
+
+// Weekly window in São Paulo local time, whole hours, never crosses midnight (T5).
+model AvailabilityRule {
+  id             String @id @default(cuid())
+  photographerId String
+  photographer   User   @relation(fields: [photographerId], references: [id], onDelete: Cascade)
+  weekday        Int // 0 = Sunday … 6 = Saturday
+  startMinute    Int
+  endMinute      Int
+
+  @@index([photographerId, weekday])
+}
+
+// Whole day blocked, São Paulo local date (T8).
+model BlockedDate {
+  id             String   @id @default(cuid())
+  photographerId String
+  photographer   User     @relation(fields: [photographerId], references: [id], onDelete: Cascade)
+  date           DateTime @db.Date
+
+  @@unique([photographerId, date])
 }

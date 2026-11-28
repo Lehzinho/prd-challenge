@@ -69,6 +69,11 @@ Where the PRD was silent, unclear or contradicted itself, a call was made instea
 | A11 | User opens the other role's area | Redirect to own role home, no 403 page. | Simpler, no dead end | Low |
 | A12 | Demo accounts | ana@ and bruno@ (photographers), carla@ and diego@ (clients), `@demo.test`, password `demo1234`. Later specs extend the same seed. | "Try both roles without extra setup" | Low |
 | A13 | Schema change from the starter | New migration on top of `init`. Local databases from before need `npm run db:reset`. | Keeps migration history honest | Old local data is lost |
+| A14 | Hourly rate input (spec 02) | R$ 1,00–10.000,00, comma or dot decimals, stored as cents. No thousands separator (`1.000,00` is rejected with an example of the format). | Catches typos; P6 | Very high rates rejected; a typed `1.000` needs retyping |
+| A15 | Profile field sizes (spec 02) | Name and city 1–80 characters, bio 1–1000. All required (B1). | Short profile | Low |
+| A16 | How far ahead slots are shown (spec 02) | 7 days per page with previous/next week links, no end (TIME-2). Default length = shortest offered. | No horizon limit, page must stay small | Low |
+| A17 | Blocked dates in the past (spec 02) | Rejected; today is allowed. | Past blocks have no effect | Low |
+| A18 | City filter matching (spec 02) | Exact match on the city text the photographer saved; the filter's options are the distinct saved cities. "São Paulo" and "Sao Paulo" are different cities. | No geo data (B4); a select avoids typos on the client side | Same city spelled two ways appears twice |
 
 The permission matrix is in `docs/TRD.md` §3.
 

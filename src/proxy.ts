@@ -5,11 +5,14 @@ import { decrypt, SESSION_COOKIE } from "@/lib/session-token";
 // Public routes are added by the spec that creates them (ASSUMPTIONS AUTH-PUB).
 // Logged-in users on /login or /signup are sent home by those pages (they check the DB),
 // so a stale cookie for a deleted user cannot cause a redirect loop.
-const PUBLIC_ROUTES = ["/login", "/signup"];
+const PUBLIC_ROUTES = ["/", "/login", "/signup", "/photographers"];
+const PUBLIC_PREFIXES = ["/photographers/"];
 
 export default async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
-  if (PUBLIC_ROUTES.includes(path)) return NextResponse.next();
+  if (PUBLIC_ROUTES.includes(path) || PUBLIC_PREFIXES.some((p) => path.startsWith(p))) {
+    return NextResponse.next();
+  }
 
   const session = await decrypt(req.cookies.get(SESSION_COOKIE)?.value);
   if (!session?.userId) {

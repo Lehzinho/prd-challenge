@@ -7,6 +7,8 @@ type Actor = { id: string; role: Role };
 export const can = {
   useClientArea: (a: Actor) => a.role === "CLIENT",
   usePhotographerArea: (a: Actor) => a.role === "PHOTOGRAPHER",
+  // Profile, weekly windows and blocked dates: own only (TRD §3).
+  editSchedule: (a: Actor, ownerId: string) => a.role === "PHOTOGRAPHER" && a.id === ownerId,
 };
 
 // Where each role lands after login/signup, and where a wrong-role visit is sent (ASSUMPTIONS A11).

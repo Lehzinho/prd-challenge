@@ -1,7 +1,7 @@
 # Auth, roles and demo seed
 
 Stage: 1
-Status: Ready for review (check, build and E2E pass; awaiting human review + commit)
+Status: Done (commit 75e0037)
 Depends on: none
 Source: PRD §1 ("try both roles without extra setup"), §3; TRD §2, §3, §4 (User), §6, BR15; ASSUMPTIONS A6, A7, A8, B6, R2, ROLE, AUTH-PUB
 

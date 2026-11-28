@@ -37,7 +37,7 @@ Money is integer cents in BRL, shown as `R$` (P6). Instants are stored in UTC an
 | Entity | Fields (required unless marked `?`) | Notes |
 |---|---|---|
 | User | email (unique, stored lowercase), name, passwordHash, role | A6, B6 |
-| PhotographerProfile | userId (unique), bio, city, hourlyRateCents, sessionLengths (int[] minutes), icsToken (unique) | 1–1 with a photographer |
+| PhotographerProfile | userId (unique), bio, city, hourlyRateCents, sessionLengths (int[] minutes), icsToken (unique, added by spec 10) | 1–1 with a photographer |
 | AvailabilityRule | photographerId, weekday 0–6, startMinute, endMinute | Weekly windows (T5) |
 | BlockedDate | photographerId, date | Unique per photographer and date (T8) |
 | Booking | clientId, photographerId, startsAt, endsAt, location (≤200), note (≤500), clientPhone (E.164), status, cancelledBy?, hourlyRateCents, totalCents, depositCents, depositStatus, shareToken (unique) | Price snapshot (P7). No card data (C5) |
@@ -97,7 +97,7 @@ Test files are planned names; each spec confirms them.
 | `/outbox` | Simulated email and SMS | logged in, own messages |
 | `/api/calendar/[token]` | ICS feed | public with token |
 
-`src/proxy.ts` allows `/login` and `/signup`; each other public route above is added by the spec that creates it. Login and signup send users to their role home (`roleHome` in `src/lib/permissions.ts`).
+`src/proxy.ts` allows `/`, `/login`, `/signup` and `/photographers*`; each other public route above is added by the spec that creates it. Pages under a public prefix that need a role (e.g. `/photographers/[id]/book`) check it themselves. Login and signup send users to their role home (`roleHome` in `src/lib/permissions.ts`).
 
 ## 7. Integrations
 No external calls, no API keys (C5).
